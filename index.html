@@ -3,266 +3,274 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NYC Waste Flow — Recycling Diversion by Neighborhood</title>
+<title>NYC Waste Flow — Diversion by Neighborhood</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=DM+Sans:wght@300;400;500;600&family=Archivo+Black&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <style>
-:root{
-  --cream:#F5F0E8;--white:#FFF;--black:#0F0F0F;--ink:#1A1A1A;
-  --mid:#7A7A7A;--light:#DDD;--border:#D0CBBE;--surface:#F0EBE1;
-  --green:#2A6E3F;--green2:#4A9E65;--green3:#B8D9C2;
-  --yellow:#D4A800;--yellow2:#F0CC3A;--yellow3:#FAE89A;
-  --red:#B5311F;--orange:#C86820;--blue:#1E4F7A;--blue2:#4A85B0;
-  --pw:280px;--dw:310px;--hh:58px;
+:root {
+  --cream:#F5F0E8; --white:#FFF; --black:#0F0F0F; --ink:#1A1A1A;
+  --mid:#7A7A7A; --border:#D0CBBE; --surface:#F0EBE1;
+  /* DSNY official waste stream colors */
+  --dsny-refuse:#3D3D3D;       /* black bag / landfill */
+  --dsny-mgp:#1D6FA4;          /* metal/glass/plastic recycling — blue bin */
+  --dsny-paper:#5BA3D9;        /* paper recycling */
+  --dsny-organics:#E8640C;     /* organics — orange */
+  --dsny-yard:#5B8C2A;         /* yard waste — green */
+  --dsny-ewaste:#7B3FA0;       /* e-waste — purple */
+  --dsny-textile:#C2185B;      /* textiles — magenta */
+  /* diversion choropleth */
+  --div-a2:#1a5c30; --div-a:#3d8c57; --div-b:#b8960a; --div-c:#c86820; --div-d:#b5311f;
+  --pw:272px; --dw:308px; --hh:56px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden}
 body{background:var(--cream);color:var(--ink);font-family:'DM Sans',sans-serif;font-size:13px}
 
 /* ── HEADER ── */
-#H{position:fixed;top:0;left:0;right:0;z-index:2000;height:var(--hh);background:var(--black);display:flex;align-items:stretch;border-bottom:3px solid var(--green)}
-#Hlogo{display:flex;align-items:center;padding:0 18px;gap:11px;border-right:1px solid #222;flex-shrink:0;cursor:default}
-.lsq{width:28px;height:28px;background:var(--green);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#H{position:fixed;top:0;left:0;right:0;z-index:2000;height:var(--hh);background:var(--black);display:flex;align-items:stretch;border-bottom:3px solid var(--dsny-organics)}
+#Hlogo{display:flex;align-items:center;padding:0 16px;gap:10px;border-right:1px solid #1e1e1e;flex-shrink:0}
+.lsq{width:26px;height:26px;background:var(--dsny-organics);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .lsq svg{display:block}
-.lt{display:flex;flex-direction:column;gap:1px}
 .lm{font-family:'Archivo Black',sans-serif;font-size:13px;color:#F5F0E8;letter-spacing:.3px;line-height:1}
-.ls{font-family:'IBM Plex Mono',monospace;font-size:8px;color:#555;text-transform:uppercase;letter-spacing:1.5px}
+.ls{font-family:'IBM Plex Mono',monospace;font-size:8px;color:#555;text-transform:uppercase;letter-spacing:1.5px;margin-top:1px}
 #Hstats{display:flex;align-items:stretch;flex:1;overflow:hidden}
-.hs{display:flex;flex-direction:column;justify-content:center;padding:0 16px;border-right:1px solid #1c1c1c;flex-shrink:0}
-.hv{font-family:'Archivo Black',sans-serif;font-size:19px;color:var(--yellow2);line-height:1}
+.hs{display:flex;flex-direction:column;justify-content:center;padding:0 14px;border-right:1px solid #1a1a1a;flex-shrink:0}
+.hv{font-family:'Archivo Black',sans-serif;font-size:18px;color:#F0CC3A;line-height:1}
 .hl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:#555;text-transform:uppercase;letter-spacing:1px;margin-top:2px}
-#Hmodes{display:flex;align-items:center;padding:0 12px;gap:4px;border-left:1px solid #222;flex-shrink:0}
-.mb{background:transparent;border:1px solid #2a2a2a;color:#666;font-family:'IBM Plex Mono',monospace;font-size:9px;padding:5px 10px;cursor:pointer;text-transform:uppercase;letter-spacing:.8px;transition:all .15s;white-space:nowrap}
-.mb:hover{border-color:var(--green3);color:var(--green3)}
-.mb.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+#Hmodes{display:flex;align-items:center;padding:0 10px;gap:4px;border-left:1px solid #1e1e1e;flex-shrink:0}
+.mb{background:transparent;border:1px solid #262626;color:#666;font-family:'IBM Plex Mono',monospace;font-size:9px;padding:4px 9px;cursor:pointer;text-transform:uppercase;letter-spacing:.8px;transition:all .15s;white-space:nowrap}
+.mb:hover{border-color:#aaa;color:#aaa}
+.mb.on{background:var(--dsny-organics);border-color:var(--dsny-organics);color:#fff;font-weight:700}
 
-/* ── APP ── */
+/* ── LAYOUT ── */
 #A{display:flex;height:100vh;padding-top:var(--hh)}
 
 /* ── LEFT ── */
 #L{width:var(--pw);flex-shrink:0;background:var(--white);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;z-index:100}
-.ph{padding:14px 14px 10px;border-bottom:1px solid var(--border);background:var(--surface)}
+.ph{padding:13px 13px 9px;border-bottom:1px solid var(--border);background:var(--surface)}
 .pey{font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:2px;color:var(--mid);margin-bottom:5px}
-.pt{font-family:'Archivo Black',sans-serif;font-size:19px;line-height:1.1;color:var(--ink)}
-#srch{width:100%;background:var(--white);border:1px solid var(--border);color:var(--ink);font-family:'IBM Plex Mono',monospace;font-size:11px;padding:6px 10px;outline:none;transition:border-color .15s;margin-top:8px}
-#srch:focus{border-color:var(--green)}
+.pt{font-family:'Archivo Black',sans-serif;font-size:18px;line-height:1.1;color:var(--ink)}
+#srch{width:100%;background:var(--white);border:1px solid var(--border);color:var(--ink);font-family:'IBM Plex Mono',monospace;font-size:11px;padding:6px 9px;outline:none;transition:border-color .15s;margin-top:7px}
+#srch:focus{border-color:var(--dsny-mgp)}
 #srch::placeholder{color:#bbb}
 .sb{display:flex;border-bottom:1px solid var(--border);background:var(--surface)}
-.sbn{flex:1;background:none;border:none;border-bottom:2px solid transparent;font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--mid);text-transform:uppercase;letter-spacing:.8px;padding:8px 2px;cursor:pointer;transition:all .15s}
+.sbn{flex:1;background:none;border:none;border-bottom:2px solid transparent;font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--mid);text-transform:uppercase;letter-spacing:.8px;padding:7px 2px;cursor:pointer;transition:all .15s}
 .sbn:hover{color:var(--ink)}
-.sbn.on{color:var(--green);border-bottom-color:var(--green)}
+.sbn.on{color:var(--dsny-mgp);border-bottom-color:var(--dsny-mgp)}
 #NL{overflow-y:auto;flex:1}
 #NL::-webkit-scrollbar{width:3px}
 #NL::-webkit-scrollbar-thumb{background:var(--border)}
-.nr{display:flex;align-items:center;padding:7px 12px;cursor:pointer;border-bottom:1px solid #f0ede6;gap:8px;transition:background .1s}
+.nr{display:flex;align-items:center;padding:7px 11px;cursor:pointer;border-bottom:1px solid #f0ede6;gap:7px;transition:background .1s}
 .nr:hover{background:#f5f2ec}
-.nr.sel{background:#e8f2ec;border-left:3px solid var(--green);padding-left:9px}
+.nr.sel{background:#e8f4f0;border-left:3px solid var(--dsny-mgp);padding-left:8px}
 .nrk{font-family:'IBM Plex Mono',monospace;font-size:9px;color:#ccc;width:16px;text-align:right;flex-shrink:0}
 .ni{flex:1;min-width:0}
 .nn{font-size:11px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
 .nb{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--mid);text-transform:uppercase}
 .nt{height:3px;background:#eee;margin-top:3px;border-radius:1px;overflow:hidden}
-.nf{height:100%;border-radius:1px;transition:width .5s ease}
-.np{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;min-width:34px;text-align:right;flex-shrink:0}
+.nf{height:100%;border-radius:1px}
+.np{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;min-width:33px;text-align:right;flex-shrink:0}
 
 /* ── MAP ── */
 #MW{flex:1;position:relative;overflow:hidden}
 #map{position:absolute;inset:0}
-
-/* Leaflet overrides */
 .leaflet-container{background:#e4e0d8!important}
-.leaflet-control-zoom a{background:var(--white)!important;color:var(--ink)!important;border-color:var(--border)!important;border-radius:0!important;font-family:'DM Sans',sans-serif!important}
-.leaflet-control-zoom a:hover{background:var(--surface)!important}
+.leaflet-control-zoom a{background:var(--white)!important;color:var(--ink)!important;border-color:var(--border)!important;border-radius:0!important}
 .leaflet-control-zoom{border:1px solid var(--border)!important;border-radius:0!important;box-shadow:2px 2px 0 var(--border)!important}
-.leaflet-tooltip{background:var(--black)!important;border:none!important;border-radius:0!important;color:#f0ebe1!important;font-family:'IBM Plex Mono',monospace!important;font-size:10px!important;padding:7px 11px!important;box-shadow:3px 3px 0 rgba(0,0,0,.2)!important;white-space:nowrap;pointer-events:none}
+.leaflet-tooltip{background:var(--black)!important;border:none!important;border-radius:0!important;color:#f0ebe1!important;font-family:'IBM Plex Mono',monospace!important;font-size:10px!important;padding:7px 11px!important;box-shadow:3px 3px 0 rgba(0,0,0,.22)!important;white-space:nowrap;pointer-events:none!important}
 .leaflet-tooltip::before{display:none!important}
-.leaflet-popup-content-wrapper{background:var(--black)!important;border-radius:0!important;color:#f0ebe1!important;font-family:'IBM Plex Mono',monospace!important;font-size:11px!important;box-shadow:4px 4px 0 rgba(0,0,0,.25)!important;padding:0!important;border:2px solid var(--green)!important}
-.leaflet-popup-content{margin:14px 16px!important}
+.leaflet-popup-content-wrapper{background:var(--black)!important;border-radius:0!important;color:#f0ebe1!important;font-family:'IBM Plex Mono',monospace!important;font-size:11px!important;box-shadow:4px 4px 0 rgba(0,0,0,.28)!important;padding:0!important;border:2px solid var(--dsny-organics)!important}
+.leaflet-popup-content{margin:13px 16px!important}
 .leaflet-popup-tip-container{display:none!important}
-.leaflet-popup-close-button{color:#555!important;top:4px!important;right:7px!important;font-size:17px!important}
+.leaflet-popup-close-button{color:#555!important;top:4px!important;right:6px!important;font-size:16px!important}
 .leaflet-control-attribution{background:rgba(245,240,232,.9)!important;font-family:'IBM Plex Mono',monospace!important;font-size:8px!important;color:var(--mid)!important}
 .leaflet-attribution-flag{display:none!important}
 
-/* Neighborhood name labels on map */
-.nhood-label{
-  font-family:'IBM Plex Mono',monospace;
-  font-size:9px;
-  font-weight:600;
-  text-transform:uppercase;
-  letter-spacing:.5px;
-  color:#111;
-  text-shadow:0 0 3px rgba(255,255,255,.9),0 0 6px rgba(255,255,255,.7);
-  white-space:nowrap;
-  pointer-events:none;
-  line-height:1.2;
-  text-align:center;
-}
-.nhood-label .nlpct{
-  display:block;
-  font-size:8px;
-  font-weight:400;
-  color:#444;
-  text-shadow:0 0 3px rgba(255,255,255,.9);
-}
+/* Neighborhood labels */
+.nhood-label{font-family:'IBM Plex Mono',monospace;font-size:8px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:#111;text-shadow:0 0 3px rgba(255,255,255,.95),0 0 7px rgba(255,255,255,.7);white-space:nowrap;pointer-events:none;line-height:1.3;text-align:center}
+.nhood-label .nlpct{display:block;font-size:7px;font-weight:400;color:#333;text-shadow:0 0 3px rgba(255,255,255,.95)}
 
 /* ── LEGEND ── */
-#leg{position:absolute;bottom:18px;left:14px;z-index:500;background:var(--white);border:1px solid var(--border);border-top:3px solid var(--ink);padding:13px 15px;min-width:158px;box-shadow:3px 3px 0 var(--border)}
-.lh{font-family:'Archivo Black',sans-serif;font-size:10px;text-transform:uppercase;letter-spacing:.8px;margin-bottom:9px;color:var(--ink)}
+#leg{position:absolute;bottom:16px;left:13px;z-index:500;background:var(--white);border:1px solid var(--border);border-top:3px solid var(--ink);padding:12px 14px;min-width:155px;box-shadow:3px 3px 0 var(--border)}
+.lh{font-family:'Archivo Black',sans-serif;font-size:10px;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;color:var(--ink)}
 .lr{display:flex;align-items:center;gap:7px;margin-bottom:4px;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--ink)}
 .lsw{width:18px;height:9px;flex-shrink:0;border:1px solid rgba(0,0,0,.08)}
 .ldm{width:9px;height:9px;flex-shrink:0;transform:rotate(45deg);border:1px solid rgba(0,0,0,.15)}
-.ldash{width:20px;height:2px;flex-shrink:0}
+
+/* ── STREAM LEGEND SWATCHES ── */
+.stream-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
 
 /* ── BADGE ── */
-#badge{position:absolute;top:10px;right:10px;z-index:500;font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:1.2px;padding:4px 9px;border:1px solid;background:var(--white)}
-#badge.loading{color:var(--orange);border-color:var(--orange);animation:blink 1.4s infinite}
-#badge.live{color:var(--green);border-color:var(--green)}
+#badge{position:absolute;top:10px;right:10px;z-index:500;font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:1.2px;padding:4px 8px;border:1px solid;background:var(--white)}
+#badge.loading{color:var(--dsny-organics);border-color:var(--dsny-organics);animation:blink 1.4s infinite}
+#badge.live{color:var(--dsny-yard);border-color:var(--dsny-yard)}
 #badge.cached{color:var(--mid);border-color:var(--border)}
+#badge.ntaloading{color:var(--dsny-mgp);border-color:var(--dsny-mgp);animation:blink 1s infinite}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
-
-/* ── COMPARISON TOGGLE ── */
-#cmp-bar{display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:500;background:var(--white);border:1px solid var(--border);border-top:2px solid var(--green);padding:6px 12px;font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:1px;white-space:nowrap;box-shadow:2px 2px 0 var(--border)}
 
 /* ── RIGHT DETAIL ── */
 #D{width:var(--dw);flex-shrink:0;background:var(--white);border-left:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;z-index:100}
 #D::-webkit-scrollbar{width:3px}
 #D::-webkit-scrollbar-thumb{background:var(--border)}
-#Dempty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px;text-align:center;color:var(--mid);gap:14px}
-.earr{font-family:'Archivo Black',sans-serif;font-size:44px;color:var(--border);line-height:1}
-.emsg{font-family:'IBM Plex Mono',monospace;font-size:9px;line-height:1.8;text-transform:uppercase;letter-spacing:1px;max-width:185px;color:var(--mid)}
+#Dempty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px;text-align:center;color:var(--mid);gap:12px}
+.earr{font-family:'Archivo Black',sans-serif;font-size:40px;color:var(--border);line-height:1}
+.emsg{font-family:'IBM Plex Mono',monospace;font-size:9px;line-height:1.8;text-transform:uppercase;letter-spacing:1px;max-width:190px;color:var(--mid)}
+
+/* CITY OVERVIEW streams */
+.stream-row{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.stream-bar-wrap{flex:1}
+.stream-label{font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:.8px;color:var(--mid);margin-bottom:2px}
+.stream-track{height:5px;background:#ebe7df;overflow:hidden}
+.stream-fill{height:100%;transition:width .7s cubic-bezier(.16,1,.3,1)}
+.stream-val{font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;min-width:30px;text-align:right}
 
 /* DETAIL CONTENT */
 #Dbody{display:none;flex-direction:column}
-#Dhead{background:var(--black);color:#f0ebe1;padding:18px 16px 14px;border-bottom:3px solid var(--green);position:relative;overflow:hidden}
-#Dhead::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,var(--green),transparent)}
-#Dname{font-family:'Archivo Black',sans-serif;font-size:22px;line-height:1;color:#fff;margin-bottom:3px}
+#Dhead{background:var(--black);color:#f0ebe1;padding:16px 15px 13px;border-bottom:3px solid var(--dsny-organics);position:relative;overflow:hidden}
+#Dname{font-family:'Archivo Black',sans-serif;font-size:21px;line-height:1;color:#fff;margin-bottom:3px}
 #Ddist{font-family:'IBM Plex Mono',monospace;font-size:8px;color:#555;text-transform:uppercase;letter-spacing:1.5px}
-#Dgrade{position:absolute;top:12px;right:14px;font-family:'Archivo Black',sans-serif;font-size:48px;line-height:1}
+#Dgrade{position:absolute;top:11px;right:13px;font-family:'Archivo Black',sans-serif;font-size:46px;line-height:1}
 
-/* city avg comparison bar */
-#Davg-row{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--surface)}
-.avg-lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:1px;color:var(--mid);flex-shrink:0}
-.avg-track{flex:1;height:6px;background:#ddd;position:relative}
-.avg-fill{height:100%;background:var(--green);transition:width .8s}
-.avg-mark{position:absolute;top:-3px;width:2px;height:12px;background:var(--ink)}
-.avg-val{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;flex-shrink:0}
+/* vs-city bar */
+#Davg-row{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--border);background:var(--surface)}
+.avg-lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:.8px;color:var(--mid);flex-shrink:0;width:42px}
+.avg-track{flex:1;height:5px;background:#ddd;position:relative;overflow:visible}
+.avg-fill{height:100%;transition:width .8s}
+.avg-mark{position:absolute;top:-3px;width:2px;height:11px;background:var(--ink);opacity:.35}
+.avg-val{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;flex-shrink:0;min-width:36px;text-align:right}
 
 /* TABS */
 .tbar{display:flex;border-bottom:1px solid var(--border);background:var(--surface)}
-.tab{flex:1;padding:8px 3px;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:.8px;cursor:pointer;color:var(--mid);border-bottom:2px solid transparent;transition:all .15s}
+.tab{flex:1;padding:7px 2px;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:.8px;cursor:pointer;color:var(--mid);border-bottom:2px solid transparent;transition:all .15s}
 .tab:hover{color:var(--ink)}
-.tab.on{color:var(--green);border-bottom-color:var(--green);font-weight:600}
+.tab.on{color:var(--dsny-mgp);border-bottom-color:var(--dsny-mgp);font-weight:600}
 .tp{display:none}
 .tp.on{display:block}
 
 /* BIG METRIC */
-.bm{text-align:center;padding:18px 14px 14px;border-bottom:1px solid var(--border);background:var(--cream)}
-.bv{font-family:'Archivo Black',sans-serif;font-size:60px;line-height:1}
-.bl{font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:2px;color:var(--mid);margin-top:4px}
-.bs{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--mid);margin-top:7px}
+.bm{text-align:center;padding:16px 13px 12px;border-bottom:1px solid var(--border);background:var(--cream)}
+.bv{font-family:'Archivo Black',sans-serif;font-size:58px;line-height:1}
+.bl{font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:2px;color:var(--mid);margin-top:3px}
+.bs{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--mid);margin-top:6px}
 
-/* WASTE BARS */
-.WB{padding:12px 14px;border-bottom:1px solid var(--border)}
-.wbr{margin-bottom:9px}
-.wbh{display:flex;justify-content:space-between;margin-bottom:3px;align-items:baseline}
-.wbl{font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:.8px;color:var(--mid)}
-.wbv{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700}
-.wbt{height:5px;background:#ebe7df;overflow:hidden;border:1px solid #e0dcd4}
-.wbf{height:100%;transition:width .7s cubic-bezier(.16,1,.3,1)}
+/* WASTE STREAMS — DSNY styled */
+.WS{padding:11px 13px;border-bottom:1px solid var(--border)}
+.ws-title{font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:2px;color:var(--mid);margin-bottom:9px}
+.wsrow{margin-bottom:8px}
+.wsh{display:flex;justify-content:space-between;margin-bottom:2px;align-items:baseline}
+.wslbl{display:flex;align-items:center;gap:5px;font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:.8px;color:var(--mid)}
+.wslbl .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.wsv{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700}
+.wst{height:6px;background:#ebe7df;overflow:hidden;border:1px solid #e0dcd4}
+.wsf{height:100%;transition:width .7s cubic-bezier(.16,1,.3,1)}
 
 /* DONUT */
-.DS{padding:12px 14px;border-bottom:1px solid var(--border)}
-.dst{font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:2px;color:var(--mid);margin-bottom:11px}
-.dw{display:flex;gap:12px;align-items:center}
+.DS{padding:11px 13px;border-bottom:1px solid var(--border)}
+.dst{font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:2px;color:var(--mid);margin-bottom:10px}
+.dw{display:flex;gap:10px;align-items:center}
 .dleg{flex:1}
 .dli{display:flex;align-items:center;gap:5px;margin-bottom:4px;font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--ink)}
 .dd{width:7px;height:7px;border-radius:50%;flex-shrink:0}
 
-/* BOROUGH COMPARISON */
-.BC{padding:12px 14px;border-bottom:1px solid var(--border)}
-.bc-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-.bc-bor{font-family:'IBM Plex Mono',monospace;font-size:9px;width:72px;flex-shrink:0;color:var(--ink)}
-.bc-track{flex:1;height:5px;background:#ebe7df;overflow:hidden}
-.bc-fill{height:100%;background:var(--green);transition:width .7s}
-.bc-val{font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:700;color:var(--green);min-width:32px;text-align:right}
+/* BOROUGH COMPARE */
+.BC{padding:11px 13px;border-bottom:1px solid var(--border)}
+.bc-row{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+.bc-b{font-family:'IBM Plex Mono',monospace;font-size:8px;width:68px;flex-shrink:0;color:var(--ink)}
+.bc-t{flex:1;height:5px;background:#ebe7df;overflow:hidden}
+.bc-f{height:100%}
+.bc-v{font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:700;min-width:30px;text-align:right}
 
 /* ROUTES */
-.RL{padding:6px 12px}
-.rc{border:1px solid var(--border);border-left:3px solid var(--green);padding:9px 11px;margin-bottom:7px;cursor:pointer;transition:all .15s;background:var(--white)}
+.RL{padding:5px 11px}
+.rc{border:1px solid var(--border);border-left:3px solid;padding:8px 10px;margin-bottom:6px;cursor:pointer;transition:all .15s;background:var(--white)}
 .rc:hover{background:#f5f2ec}
-.rc.sel{background:#e8f2ec;border-left-color:var(--green2)}
+.rc.sel{background:#e8f4f0}
 .rct{font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:.8px;margin-bottom:2px}
-.rcn{font-size:11px;font-weight:500;margin-bottom:1px;line-height:1.3}
+.rcn{font-size:10px;font-weight:500;margin-bottom:1px;line-height:1.3;color:var(--ink)}
 .rca{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--mid)}
 
 /* FAC TABLE */
-.FT{padding:6px 12px}
+.FT{padding:5px 11px}
 .ft{width:100%;border-collapse:collapse}
-.ft th{font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:.8px;color:var(--mid);text-align:left;padding:5px 5px;border-bottom:1px solid var(--border);white-space:nowrap}
-.ft td{padding:5px 5px;border-bottom:1px solid #f0ede6;font-size:10px;vertical-align:middle}
+.ft th{font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:.8px;color:var(--mid);text-align:left;padding:5px 4px;border-bottom:1px solid var(--border)}
+.ft td{padding:5px 4px;border-bottom:1px solid #f0ede6;font-size:10px;vertical-align:middle}
 .ft tr:hover td{background:#f5f2ec}
-.tp2{font-family:'IBM Plex Mono',monospace;font-size:8px;padding:1px 4px;border:1px solid;white-space:nowrap}
+.tpill{font-family:'IBM Plex Mono',monospace;font-size:8px;padding:1px 4px;border:1px solid;white-space:nowrap}
 
-/* TREND SECTION */
-.trend-sec{padding:12px 14px;border-bottom:1px solid var(--border)}
+.sec-head{padding:8px 13px 4px;font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:2px;color:var(--mid);border-bottom:1px solid var(--border)}
+
+/* ── NTA LOADING OVERLAY ── */
+#nta-overlay{position:absolute;inset:0;z-index:400;background:rgba(245,240,232,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;backdrop-filter:blur(2px)}
+#nta-overlay.hide{display:none}
+.nta-spin{width:32px;height:32px;border:2px solid var(--border);border-top-color:var(--dsny-mgp);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.nta-msg{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--mid)}
 
 /* ── LOADER ── */
-#loader{position:fixed;inset:0;z-index:9999;background:var(--cream);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .5s}
+#loader{position:fixed;inset:0;z-index:9999;background:var(--cream);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .5s}
 #loader.gone{opacity:0;pointer-events:none}
 .llg{display:flex;align-items:center;gap:14px}
-.lsq2{width:48px;height:48px;background:var(--black);display:flex;align-items:center;justify-content:center}
-.lti{font-family:'Archivo Black',sans-serif;font-size:30px;color:var(--ink);line-height:1}
+.lsq2{width:44px;height:44px;background:var(--black);display:flex;align-items:center;justify-content:center}
+.lti{font-family:'Archivo Black',sans-serif;font-size:28px;color:var(--ink);line-height:1}
 .lsi{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--mid);text-transform:uppercase;letter-spacing:2px;margin-top:3px}
-.ltr{width:300px;height:2px;background:var(--border)}
-.lf{height:100%;background:var(--green);width:0;transition:width .35s ease}
+.ltr{width:280px;height:2px;background:var(--border)}
+.lf{height:100%;background:var(--dsny-mgp);width:0;transition:width .35s ease}
 #lmsg{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--mid);text-transform:uppercase;letter-spacing:1px}
-
-/* borough label on map */
-.bor-label{font-family:'Archivo Black',sans-serif;font-size:11px;color:rgba(0,0,0,.25);text-transform:uppercase;letter-spacing:2px;pointer-events:none}
-
-/* scroll section header */
-.sec-head{padding:9px 14px 5px;font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:2px;color:var(--mid);border-bottom:1px solid var(--border)}
 </style>
 </head>
 <body>
 
-<!-- LOADER -->
 <div id="loader">
   <div class="llg">
     <div class="lsq2">
-      <svg width="28" height="28" viewBox="0 0 28 28"><polygon points="14,2 26,8 26,20 14,26 2,20 2,8" fill="none" stroke="#4A9E65" stroke-width="2"/><polygon points="14,8 20,11 20,17 14,20 8,17 8,11" fill="#2A6E3F"/></svg>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <rect x="3" y="3" width="8" height="8" fill="#1D6FA4"/>
+        <rect x="13" y="3" width="8" height="8" fill="#E8640C"/>
+        <rect x="3" y="13" width="8" height="8" fill="#5B8C2A"/>
+        <rect x="13" y="13" width="8" height="8" fill="#3D3D3D"/>
+      </svg>
     </div>
-    <div><div class="lti">NYC WASTE FLOW</div><div class="lsi">DSNY · 2023 Characterization Data</div></div>
+    <div>
+      <div class="lti">NYC WASTE FLOW</div>
+      <div class="lsi">DSNY · 2023 Characterization Data</div>
+    </div>
   </div>
   <div class="ltr"><div class="lf" id="lf"></div></div>
   <div id="lmsg">Initializing…</div>
 </div>
 
-<!-- HEADER -->
 <div id="H">
   <div id="Hlogo">
     <div class="lsq">
-      <svg width="18" height="18" viewBox="0 0 18 18"><polygon points="9,1 17,5 17,13 9,17 1,13 1,5" fill="none" stroke="#fff" stroke-width="1.5"/><polygon points="9,5 13,7 13,11 9,13 5,11 5,7" fill="#fff"/></svg>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <rect x="1" y="1" width="6" height="6" fill="#fff" opacity=".9"/>
+        <rect x="9" y="1" width="6" height="6" fill="#fff" opacity=".6"/>
+        <rect x="1" y="9" width="6" height="6" fill="#fff" opacity=".6"/>
+        <rect x="9" y="9" width="6" height="6" fill="#fff" opacity=".3"/>
+      </svg>
     </div>
-    <div class="lt"><div class="lm">NYC WASTE FLOW</div><div class="ls">DSNY Data · 2023</div></div>
+    <div>
+      <div class="lm">NYC WASTE FLOW</div>
+      <div class="ls">DSNY · 2023</div>
+    </div>
   </div>
   <div id="Hstats">
     <div class="hs"><div class="hv" id="hv-avg">—</div><div class="hl">City Diversion Avg</div></div>
-    <div class="hs"><div class="hv">38</div><div class="hl">Neighborhoods</div></div>
-    <div class="hs"><div class="hv" id="hv-fac">15</div><div class="hl">Facilities Mapped</div></div>
-    <div class="hs" style="border:none"><div class="hv" id="hv-sel" style="font-size:11px;color:#555;font-family:'IBM Plex Mono',monospace;font-weight:400">NONE SELECTED</div><div class="hl">Selected</div></div>
+    <div class="hs"><div class="hv" id="hv-n">—</div><div class="hl">NTAs Loaded</div></div>
+    <div class="hs"><div class="hv" id="hv-fac">15</div><div class="hl">Facilities</div></div>
+    <div class="hs" style="border:none"><div class="hv" id="hv-sel" style="font-size:10px;color:#444;font-family:'IBM Plex Mono',monospace;font-weight:400;letter-spacing:.5px">NONE SELECTED</div><div class="hl">Selected</div></div>
   </div>
   <div id="Hmodes">
     <button class="mb on" onclick="setMode('diversion',this)">Diversion</button>
     <button class="mb" onclick="setMode('recycling',this)">Recycling</button>
+    <button class="mb" onclick="setMode('organics',this)">Organics</button>
     <button class="mb" onclick="setMode('routes',this)">Routes</button>
     <button class="mb" onclick="setMode('facilities',this)">Facilities</button>
   </div>
 </div>
 
 <div id="A">
-  <!-- LEFT PANEL -->
   <div id="L">
     <div class="ph">
       <div class="pey">Neighborhood Index</div>
@@ -272,30 +280,33 @@ body{background:var(--cream);color:var(--ink);font-family:'DM Sans',sans-serif;f
     <div class="sb">
       <button class="sbn on" onclick="doSort('diversion',this)">Diversion</button>
       <button class="sbn" onclick="doSort('recycling',this)">Recycling</button>
-      <button class="sbn" onclick="doSort('landfill',this)">Landfill</button>
+      <button class="sbn" onclick="doSort('landfill',this)">Refuse</button>
       <button class="sbn" onclick="doSort('alpha',this)">A–Z</button>
     </div>
     <div id="NL"></div>
   </div>
 
-  <!-- MAP -->
   <div id="MW">
     <div id="map"></div>
+    <div id="nta-overlay">
+      <div class="nta-spin"></div>
+      <div class="nta-msg" id="nta-msg">Loading NTA boundaries…</div>
+    </div>
     <div id="leg">
       <div class="lh" id="leg-title">Diversion Rate</div>
       <div id="leg-body"></div>
     </div>
     <div id="badge" class="loading">Loading…</div>
-    <div id="cmp-bar"></div>
   </div>
 
-  <!-- RIGHT DETAIL -->
   <div id="D">
     <div id="Dempty">
       <div class="earr">←</div>
-      <div class="emsg">Click a neighborhood on the map or in the list to explore waste data &amp; disposal routes</div>
-      <div style="margin-top:8px;width:100%">
-        <div style="font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:1px;color:var(--mid);margin-bottom:8px">City Overview</div>
+      <div class="emsg">Click a neighborhood on the map or in the list to explore waste data &amp; routes</div>
+      <div style="width:100%;margin-top:10px">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:1px;color:var(--mid);margin-bottom:9px;border-bottom:1px solid var(--border);padding-bottom:6px">City-Wide Streams</div>
+        <div id="city-streams"></div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:8px;text-transform:uppercase;letter-spacing:1px;color:var(--mid);margin:12px 0 8px;border-bottom:1px solid var(--border);padding-bottom:6px">Borough Averages</div>
         <div id="city-overview"></div>
       </div>
     </div>
@@ -314,47 +325,46 @@ body{background:var(--cream);color:var(--ink);font-family:'DM Sans',sans-serif;f
         <div class="avg-val" id="avg-val">—</div>
       </div>
       <div class="tbar">
-        <div class="tab on" onclick="swTab('waste',this)">Waste Mix</div>
+        <div class="tab on" onclick="swTab('waste',this)">Streams</div>
         <div class="tab" onclick="swTab('routes',this)">Routes</div>
         <div class="tab" onclick="swTab('facilities',this)">Facilities</div>
         <div class="tab" onclick="swTab('compare',this)">Compare</div>
       </div>
-      <!-- WASTE -->
       <div id="tp-waste" class="tp on">
         <div class="bm">
           <div class="bv" id="dbig">—</div>
           <div class="bl">Diversion Rate</div>
           <div class="bs" id="drank">—</div>
         </div>
-        <div class="WB" id="wbars"></div>
+        <div class="WS">
+          <div class="ws-title">Waste Streams (DSNY)</div>
+          <div id="wstreams"></div>
+        </div>
         <div class="DS">
           <div class="dst">Material Composition</div>
           <div class="dw">
-            <svg id="donut" width="92" height="92" viewBox="0 0 92 92" style="flex-shrink:0"></svg>
+            <svg id="donut" width="90" height="90" viewBox="0 0 90 90" style="flex-shrink:0"></svg>
             <div class="dleg" id="dleg"></div>
           </div>
         </div>
       </div>
-      <!-- ROUTES -->
       <div id="tp-routes" class="tp">
-        <div class="sec-head">Active Disposal Routes</div>
+        <div class="sec-head">Local Disposal Routes</div>
         <div class="RL" id="rlist"></div>
-        <div class="sec-head" style="margin-top:4px">Export Routes</div>
+        <div class="sec-head">Export Routes</div>
         <div class="RL" id="exp-list"></div>
       </div>
-      <!-- FACILITIES -->
       <div id="tp-facilities" class="tp">
         <div class="sec-head">Nearby Facilities</div>
         <div class="FT" id="flist"></div>
       </div>
-      <!-- COMPARE -->
       <div id="tp-compare" class="tp">
-        <div class="sec-head">Borough Average Comparison</div>
+        <div class="sec-head">Borough Diversion Averages</div>
         <div class="BC" id="bor-cmp"></div>
-        <div class="sec-head">Waste Stream Benchmark</div>
-        <div class="WB" id="bench"></div>
-        <div class="sec-head">Neighboring Districts</div>
-        <div id="neighbors" style="padding:8px 12px"></div>
+        <div class="sec-head">Stream Benchmark vs City Avg</div>
+        <div class="WS" id="bench"></div>
+        <div class="sec-head">Same-Borough Neighbors</div>
+        <div id="neighbors" style="padding:8px 11px"></div>
       </div>
     </div>
   </div>
@@ -362,10 +372,28 @@ body{background:var(--cream);color:var(--ink);font-family:'DM Sans',sans-serif;f
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-// ═══════════════════════════════════════════════════════════
-// DATA  (DSNY Waste Characterization 2023 + Disposal Sites)
-// ═══════════════════════════════════════════════════════════
-// cols: name, district, borough, lat, lng, diversion, recycling, organics, landfill, paper, metal, glass, plastic, food, yard
+// ══════════════════════════════════════════════════════════
+// DSNY OFFICIAL WASTE STREAM COLORS
+// ══════════════════════════════════════════════════════════
+const DSNY = {
+  refuse:   '#3D3D3D',   // black bag / landfill
+  mgp:      '#1D6FA4',   // metal / glass / plastic — blue bin
+  paper:    '#5BA3D9',   // paper recycling — lighter blue
+  organics: '#E8640C',   // organics — orange bin
+  yard:     '#5B8C2A',   // yard waste — green
+  ewaste:   '#7B3FA0',   // e-waste
+  textile:  '#C2185B',   // textiles
+  food:     '#E8640C',   // food scraps (same as organics)
+  plastic:  '#4A90D9',   // plastic (part of MGP)
+  glass:    '#2980B9',   // glass (part of MGP)
+  metal:    '#1A5E8A',   // metal (part of MGP)
+};
+
+// ══════════════════════════════════════════════════════════
+// DATA  (DSNY Waste Characterization 2023)
+// name, district, borough, lat, lng, diversion, recycling(MGP+paper), organics,
+// landfill, paper, metal, glass, plastic, food, yard
+// ══════════════════════════════════════════════════════════
 const NN=[
   ["Astoria","Queens 1","Queens",40.7720,-73.9300,22.1,14.2,7.9,77.9,8.1,1.2,1.8,3.1,38.2,2.1],
   ["Long Island City","Queens 2","Queens",40.7448,-73.9490,19.8,12.1,7.7,80.2,7.0,1.0,1.6,2.5,41.1,1.8],
@@ -406,21 +434,62 @@ const NN=[
   ["Stapleton","SI 1","Staten Island",40.6247,-74.0768,21.8,13.9,7.9,78.2,8.0,1.2,1.7,3.0,39.2,2.0],
 ];
 
+// Map our neighborhood names → NTA NTAName values (from NYC DCP 2020 NTAs)
+const NTA_MATCH = {
+  "Astoria": ["Astoria"],
+  "Long Island City": ["Long Island City-Hunters Point","Long Island City-Astoria Heights"],
+  "Jackson Heights": ["Jackson Heights"],
+  "Flushing": ["Flushing","Murray Hill-Utopia"],
+  "Jamaica": ["Jamaica","South Jamaica","Jamaica Estates-Holliswood"],
+  "Forest Hills": ["Forest Hills","Rego Park"],
+  "Bay Ridge": ["Bay Ridge"],
+  "Park Slope": ["Park Slope-Gowanus"],
+  "Bushwick": ["Bushwick North","Bushwick South"],
+  "Williamsburg": ["Williamsburg"],
+  "Crown Heights": ["Crown Heights North","Crown Heights South"],
+  "Flatbush": ["Flatbush","East Flatbush-Farragut","East Flatbush-Van Dyke"],
+  "Brownsville": ["Brownsville"],
+  "DUMBO": ["DUMBO-Vinegar Hill-Downtown Brooklyn-Boerum Hill"],
+  "Red Hook": ["Red Hook"],
+  "East New York": ["East New York","East New York (Pennsylvania Ave)"],
+  "Harlem": ["Central Harlem North-Polo Grounds","Central Harlem South","East Harlem North","East Harlem South"],
+  "Upper West Side": ["Upper West Side"],
+  "Upper East Side": ["Upper East Side-Carnegie Hill","Yorkville"],
+  "Chelsea": ["Chelsea-Hudson Yards"],
+  "Lower East Side": ["Lower East Side"],
+  "Greenwich Village": ["Greenwich Village-SoHo","West Village"],
+  "Financial District": ["Battery Park City-Lower Manhattan"],
+  "Midtown": ["Midtown-Midtown South","Clinton"],
+  "Washington Heights": ["Washington Heights North","Washington Heights South"],
+  "Inwood": ["Inwood"],
+  "South Bronx": ["Mott Haven-Port Morris","Melrose South-Mott Haven North"],
+  "Fordham": ["Fordham South","Fordham North","University Heights-Morris Heights"],
+  "Riverdale": ["Riverdale-Spuyten Duyvil","Kingsbridge Heights","Marble Hill-Inwood"],
+  "Co-op City": ["Co-op City"],
+  "Pelham Bay": ["Pelham Bay-Country Club-City Island","Pelham Parkway","Eastchester-Edenwald-Baychester"],
+  "Mott Haven": ["Mott Haven-Port Morris"],
+  "Concourse": ["Concourse-Concourse Village","Mount Hope"],
+  "St. George": ["St. George-New Brighton"],
+  "New Dorp": ["New Dorp-Midland Beach","Great Kills"],
+  "Tottenville": ["Tottenville-Charleston","Woodrow"],
+  "Stapleton": ["Stapleton-Rosebank"],
+};
+
 const FAC=[
-  {name:"Sims MRF — South Brooklyn Marine Terminal",short:"Sims MRF",type:"MRF",lat:40.6451,lng:-74.0124,bor:"Brooklyn",accepts:["Mixed Recyclables","Paper","Cardboard"],op:"Sims Municipal Recycling",addr:"1 Seaport Dr, Brooklyn NY 11231"},
-  {name:"DSNY Bronx 11 Transfer Station",short:"Bronx 11 Transfer",type:"Transfer",lat:40.8350,lng:-73.9182,bor:"Bronx",accepts:["MSW","Bulky Waste"],op:"DSNY",addr:"110 E 131st St, Bronx NY"},
-  {name:"Spring Creek Transfer Station",short:"Spring Creek",type:"Transfer",lat:40.6594,lng:-73.8688,bor:"Brooklyn",accepts:["MSW","Recyclables"],op:"DSNY",addr:"525 Fountain Ave, Brooklyn NY"},
-  {name:"Hamilton Ave Marine Transfer Station",short:"Hamilton Ave MTS",type:"MTS",lat:40.6769,lng:-74.0200,bor:"Brooklyn",accepts:["MSW"],op:"DSNY",addr:"Hamilton Ave, Brooklyn NY"},
-  {name:"West 59th St Marine Transfer Station",short:"W59 MTS",type:"MTS",lat:40.7745,lng:-73.9944,bor:"Manhattan",accepts:["MSW"],op:"DSNY",addr:"W 59th St, Manhattan NY"},
-  {name:"East 91st St Marine Transfer Station",short:"E91 MTS",type:"MTS",lat:40.7836,lng:-73.9388,bor:"Manhattan",accepts:["MSW"],op:"DSNY",addr:"E 91st St, Manhattan NY"},
+  {name:"Sims MRF — South Brooklyn Marine Terminal",short:"Sims MRF",type:"MGP",lat:40.6451,lng:-74.0124,bor:"Brooklyn",accepts:["Metal","Glass","Plastic","Paper"],op:"Sims Municipal Recycling",addr:"1 Seaport Dr, Brooklyn NY 11231"},
+  {name:"DSNY Bronx 11 Transfer Station",short:"Bronx 11 Transfer",type:"Refuse",lat:40.8350,lng:-73.9182,bor:"Bronx",accepts:["Refuse","Bulky Waste"],op:"DSNY",addr:"110 E 131st St, Bronx NY"},
+  {name:"Spring Creek Transfer Station",short:"Spring Creek",type:"Refuse",lat:40.6594,lng:-73.8688,bor:"Brooklyn",accepts:["Refuse"],op:"DSNY",addr:"525 Fountain Ave, Brooklyn NY"},
+  {name:"Hamilton Ave Marine Transfer Station",short:"Hamilton Ave MTS",type:"Refuse",lat:40.6769,lng:-74.0200,bor:"Brooklyn",accepts:["Refuse"],op:"DSNY",addr:"Hamilton Ave, Brooklyn NY"},
+  {name:"West 59th St Marine Transfer Station",short:"W59 MTS",type:"Refuse",lat:40.7745,lng:-73.9944,bor:"Manhattan",accepts:["Refuse"],op:"DSNY",addr:"W 59th St, Manhattan NY"},
+  {name:"East 91st St Marine Transfer Station",short:"E91 MTS",type:"Refuse",lat:40.7836,lng:-73.9388,bor:"Manhattan",accepts:["Refuse"],op:"DSNY",addr:"E 91st St, Manhattan NY"},
   {name:"Hunts Point Organics Processing",short:"Hunts Point Organics",type:"Organics",lat:40.8144,lng:-73.8882,bor:"Bronx",accepts:["Food Scraps","Yard Waste"],op:"DSNY/BioEnergy",addr:"355 Food Center Dr, Bronx NY"},
-  {name:"Staten Island MRF",short:"SI MRF",type:"MRF",lat:40.5718,lng:-74.1453,bor:"Staten Island",accepts:["Recyclables","Metal","Glass"],op:"DSNY",addr:"1690 Richmond Terrace, SI NY"},
-  {name:"Queens West Transfer Station",short:"Queens West",type:"Transfer",lat:40.7392,lng:-73.9382,bor:"Queens",accepts:["MSW","Bulky Waste"],op:"DSNY",addr:"3-10 41st Ave, Long Island City NY"},
-  {name:"Greenpoint Marine Transfer Station",short:"Greenpoint MTS",type:"MTS",lat:40.7310,lng:-73.9600,bor:"Brooklyn",accepts:["MSW"],op:"DSNY",addr:"12 Commercial St, Brooklyn NY"},
+  {name:"Staten Island MRF",short:"SI MRF",type:"MGP",lat:40.5718,lng:-74.1453,bor:"Staten Island",accepts:["Metal","Glass","Plastic"],op:"DSNY",addr:"1690 Richmond Terrace, SI NY"},
+  {name:"Queens West Transfer Station",short:"Queens West",type:"Refuse",lat:40.7392,lng:-73.9382,bor:"Queens",accepts:["Refuse","Bulky Waste"],op:"DSNY",addr:"3-10 41st Ave, Long Island City NY"},
+  {name:"Greenpoint Marine Transfer Station",short:"Greenpoint MTS",type:"Refuse",lat:40.7310,lng:-73.9600,bor:"Brooklyn",accepts:["Refuse"],op:"DSNY",addr:"12 Commercial St, Brooklyn NY"},
   {name:"Newtown Creek Anaerobic Digestion",short:"Newtown Creek AD",type:"Organics",lat:40.7249,lng:-73.9477,bor:"Brooklyn",accepts:["Food Scraps","Biosolids"],op:"NYC DEP",addr:"329 Greenpoint Ave, Brooklyn NY"},
-  {name:"American Recycling Management",short:"American Recycling",type:"MRF",lat:40.8432,lng:-73.9065,bor:"Bronx",accepts:["Paper","Mixed Recyclables"],op:"American Recycling",addr:"1 Ryawa Ave, Bronx NY"},
-  {name:"Freshkills Park (Closed Landfill)",short:"Freshkills",type:"Landfill",lat:40.5889,lng:-74.1877,bor:"Staten Island",accepts:["Historical — closed 2001"],op:"DSNY/Parks",addr:"Richmond Ave, Staten Island NY"},
-  {name:"Covanta Essex — Export (NJ)",short:"Covanta Essex NJ",type:"WTE",lat:40.7395,lng:-74.1706,bor:"Export",accepts:["MSW","Residual"],op:"Covanta Energy",addr:"31 Jefferson St, Newark NJ"},
+  {name:"American Recycling Management",short:"American Recycling",type:"MGP",lat:40.8432,lng:-73.9065,bor:"Bronx",accepts:["Paper","Mixed Recyclables"],op:"American Recycling",addr:"1 Ryawa Ave, Bronx NY"},
+  {name:"Freshkills Park (Closed Landfill)",short:"Freshkills",type:"Refuse",lat:40.5889,lng:-74.1877,bor:"Staten Island",accepts:["Historical — closed 2001"],op:"DSNY/Parks",addr:"Richmond Ave, Staten Island NY"},
+  {name:"Covanta Essex — Export (NJ)",short:"Covanta Essex",type:"WTE",lat:40.7395,lng:-74.1706,bor:"Export",accepts:["Refuse","Residual"],op:"Covanta Energy",addr:"31 Jefferson St, Newark NJ"},
   {name:"Seneca Meadows Landfill — Export",short:"Seneca Meadows",type:"Landfill",lat:42.9092,lng:-76.8025,bor:"Export",accepts:["Residual MSW"],op:"Waste Connections",addr:"Waterloo NY"},
 ];
 
@@ -437,140 +506,237 @@ const D2F={
   "Queens 7":[8,2],"Queens 12":[2,8,12],"Queens 6":[2,8],
   "SI 1":[7,12],"SI 2":[7,12],"SI 3":[7,12],
 };
-const EXPORTS=[13,14]; // facility indices for export routes
+const EXPORTS=[13,14];
 
-// Improved polygon boundaries
-const GEO={"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Astoria"},"geometry":{"type":"Polygon","coordinates":[[[-73.9554,40.7824],[-73.9335,40.7818],[-73.9172,40.7701],[-73.9104,40.7603],[-73.9266,40.7565],[-73.9418,40.7587],[-73.953,40.7658],[-73.9554,40.7824]]]}},{"type":"Feature","properties":{"name":"Long Island City"},"geometry":{"type":"Polygon","coordinates":[[[-73.9622,40.7531],[-73.9412,40.7554],[-73.9286,40.742],[-73.9335,40.7318],[-73.949,40.7335],[-73.9602,40.742],[-73.9622,40.7531]]]}},{"type":"Feature","properties":{"name":"Jackson Heights"},"geometry":{"type":"Polygon","coordinates":[[[-73.9054,40.7633],[-73.871,40.764],[-73.8614,40.7529],[-73.868,40.7448],[-73.9,40.7438],[-73.9076,40.753],[-73.9054,40.7633]]]}},{"type":"Feature","properties":{"name":"Flushing"},"geometry":{"type":"Polygon","coordinates":[[[-73.8497,40.781],[-73.8161,40.7802],[-73.8047,40.7638],[-73.8152,40.754],[-73.8446,40.7548],[-73.853,40.7688],[-73.8497,40.781]]]}},{"type":"Feature","properties":{"name":"Jamaica"},"geometry":{"type":"Polygon","coordinates":[[[-73.83,40.7145],[-73.7846,40.7122],[-73.765,40.6962],[-73.7756,40.682],[-73.8186,40.6838],[-73.8328,40.6985],[-73.83,40.7145]]]}},{"type":"Feature","properties":{"name":"Forest Hills"},"geometry":{"type":"Polygon","coordinates":[[[-73.8668,40.7314],[-73.8342,40.7288],[-73.8254,40.7138],[-73.834,40.7028],[-73.8614,40.704],[-73.8718,40.718],[-73.8668,40.7314]]]}},{"type":"Feature","properties":{"name":"Bay Ridge"},"geometry":{"type":"Polygon","coordinates":[[[-74.0448,40.6488],[-74.0094,40.6482],[-73.9926,40.6195],[-74.0076,40.606],[-74.0346,40.6072],[-74.0502,40.6278],[-74.0448,40.6488]]]}},{"type":"Feature","properties":{"name":"Park Slope"},"geometry":{"type":"Polygon","coordinates":[[[-73.9956,40.6862],[-73.9648,40.6832],[-73.957,40.6634],[-73.966,40.653],[-73.9886,40.6556],[-73.9998,40.6704],[-73.9956,40.6862]]]}},{"type":"Feature","properties":{"name":"Bushwick"},"geometry":{"type":"Polygon","coordinates":[[[-73.9396,40.709],[-73.9044,40.7076],[-73.8958,40.6876],[-73.9064,40.6772],[-73.936,40.6796],[-73.9448,40.695],[-73.9396,40.709]]]}},{"type":"Feature","properties":{"name":"Williamsburg"},"geometry":{"type":"Polygon","coordinates":[[[-73.9768,40.7228],[-73.9396,40.722],[-73.9264,40.7014],[-73.938,40.691],[-73.966,40.6948],[-73.9816,40.7092],[-73.9768,40.7228]]]}},{"type":"Feature","properties":{"name":"Crown Heights"},"geometry":{"type":"Polygon","coordinates":[[[-73.966,40.6844],[-73.9296,40.6828],[-73.9204,40.66],[-73.9338,40.6484],[-73.9634,40.652],[-73.9748,40.6688],[-73.966,40.6844]]]}},{"type":"Feature","properties":{"name":"Flatbush"},"geometry":{"type":"Polygon","coordinates":[[[-73.9732,40.6578],[-73.9374,40.6546],[-73.9292,40.6276],[-73.9464,40.6148],[-73.972,40.6204],[-73.9844,40.6416],[-73.9732,40.6578]]]}},{"type":"Feature","properties":{"name":"Brownsville"},"geometry":{"type":"Polygon","coordinates":[[[-73.9396,40.679],[-73.9,40.6774],[-73.8924,40.6566],[-73.906,40.6454],[-73.9368,40.649],[-73.9472,40.6654],[-73.9396,40.679]]]}},{"type":"Feature","properties":{"name":"DUMBO"},"geometry":{"type":"Polygon","coordinates":[[[-74.0014,40.7054],[-73.9842,40.7054],[-73.9778,40.6978],[-73.9836,40.6924],[-73.999,40.6958],[-74.003,40.7024],[-74.0014,40.7054]]]}},{"type":"Feature","properties":{"name":"Red Hook"},"geometry":{"type":"Polygon","coordinates":[[[-74.0244,40.6888],[-73.9984,40.6874],[-73.9896,40.6656],[-74.002,40.6538],[-74.0248,40.6576],[-74.034,40.6764],[-74.0244,40.6888]]]}},{"type":"Feature","properties":{"name":"East New York"},"geometry":{"type":"Polygon","coordinates":[[[-73.9068,40.678],[-73.8598,40.6752],[-73.851,40.649],[-73.868,40.639],[-73.903,40.644],[-73.9148,40.6644],[-73.9068,40.678]]]}},{"type":"Feature","properties":{"name":"Harlem"},"geometry":{"type":"Polygon","coordinates":[[[-73.966,40.8228],[-73.9298,40.822],[-73.921,40.806],[-73.9314,40.797],[-73.958,40.7982],[-73.9698,40.8096],[-73.966,40.8228]]]}},{"type":"Feature","properties":{"name":"Upper West Side"},"geometry":{"type":"Polygon","coordinates":[[[-73.9928,40.802],[-73.9726,40.8006],[-73.9626,40.7736],[-73.9718,40.7642],[-73.989,40.7664],[-73.999,40.7872],[-73.9928,40.802]]]}},{"type":"Feature","properties":{"name":"Upper East Side"},"geometry":{"type":"Polygon","coordinates":[[[-73.9726,40.788],[-73.9426,40.7858],[-73.9344,40.7584],[-73.9484,40.752],[-73.968,40.7552],[-73.9792,40.7756],[-73.9726,40.788]]]}},{"type":"Feature","properties":{"name":"Chelsea"},"geometry":{"type":"Polygon","coordinates":[[[-74.0118,40.7572],[-73.988,40.7558],[-73.9798,40.733],[-73.9918,40.725],[-74.0092,40.7286],[-74.0188,40.7448],[-74.0118,40.7572]]]}},{"type":"Feature","properties":{"name":"Lower East Side"},"geometry":{"type":"Polygon","coordinates":[[[-73.9982,40.7248],[-73.9706,40.7228],[-73.9634,40.703],[-73.9756,40.6958],[-73.9942,40.7012],[-74.0016,40.7148],[-73.9982,40.7248]]]}},{"type":"Feature","properties":{"name":"Greenwich Village"},"geometry":{"type":"Polygon","coordinates":[[[-74.0118,40.7398],[-73.9924,40.7374],[-73.985,40.7196],[-73.9978,40.7122],[-74.0138,40.7186],[-74.0212,40.7308],[-74.0118,40.7398]]]}},{"type":"Feature","properties":{"name":"Financial District"},"geometry":{"type":"Polygon","coordinates":[[[-74.0226,40.7188],[-74.0034,40.7174],[-73.998,40.6988],[-74.0108,40.6908],[-74.0264,40.6958],[-74.0318,40.7072],[-74.0226,40.7188]]]}},{"type":"Feature","properties":{"name":"Midtown"},"geometry":{"type":"Polygon","coordinates":[[[-74.0044,40.7658],[-73.9718,40.7642],[-73.9626,40.738],[-73.976,40.73],[-73.999,40.7334],[-74.0094,40.7508],[-74.0044,40.7658]]]}},{"type":"Feature","properties":{"name":"Washington Heights"},"geometry":{"type":"Polygon","coordinates":[[[-73.9632,40.8548],[-73.9308,40.8526],[-73.922,40.835],[-73.936,40.8268],[-73.9598,40.8296],[-73.9698,40.842],[-73.9632,40.8548]]]}},{"type":"Feature","properties":{"name":"Inwood"},"geometry":{"type":"Polygon","coordinates":[[[-73.9436,40.8748],[-73.9188,40.873],[-73.9104,40.8574],[-73.9224,40.85],[-73.9412,40.8522],[-73.95,40.8636],[-73.9436,40.8748]]]}},{"type":"Feature","properties":{"name":"South Bronx"},"geometry":{"type":"Polygon","coordinates":[[[-73.9374,40.8244],[-73.902,40.8218],[-73.8944,40.8038],[-73.9066,40.7948],[-73.9342,40.797],[-73.9452,40.812],[-73.9374,40.8244]]]}},{"type":"Feature","properties":{"name":"Fordham"},"geometry":{"type":"Polygon","coordinates":[[[-73.9198,40.8738],[-73.8798,40.871],[-73.8726,40.853],[-73.8876,40.8432],[-73.9152,40.8464],[-73.9262,40.8604],[-73.9198,40.8738]]]}},{"type":"Feature","properties":{"name":"Riverdale"},"geometry":{"type":"Polygon","coordinates":[[[-73.9356,40.9198],[-73.9064,40.9166],[-73.8986,40.8932],[-73.9102,40.8836],[-73.9328,40.8876],[-73.944,40.9042],[-73.9356,40.9198]]]}},{"type":"Feature","properties":{"name":"Co-op City"},"geometry":{"type":"Polygon","coordinates":[[[-73.8484,40.8874],[-73.8192,40.8852],[-73.8128,40.8668],[-73.8252,40.8582],[-73.8456,40.862],[-73.855,40.8752],[-73.8484,40.8874]]]}},{"type":"Feature","properties":{"name":"Pelham Bay"},"geometry":{"type":"Polygon","coordinates":[[[-73.8458,40.867],[-73.8142,40.8638],[-73.8072,40.8446],[-73.821,40.835],[-73.8416,40.8388],[-73.852,40.854],[-73.8458,40.867]]]}},{"type":"Feature","properties":{"name":"Mott Haven"},"geometry":{"type":"Polygon","coordinates":[[[-73.9374,40.8148],[-73.9086,40.8116],[-73.9008,40.7948],[-73.912,40.786],[-73.936,40.7882],[-73.9456,40.8022],[-73.9374,40.8148]]]}},{"type":"Feature","properties":{"name":"Concourse"},"geometry":{"type":"Polygon","coordinates":[[[-73.933,40.842],[-73.8986,40.8388],[-73.8914,40.8188],[-73.9062,40.8094],[-73.932,40.8138],[-73.9426,40.8296],[-73.933,40.842]]]}},{"type":"Feature","properties":{"name":"St. George"},"geometry":{"type":"Polygon","coordinates":[[[-74.0976,40.6498],[-74.0636,40.6488],[-74.0474,40.626],[-74.0608,40.6128],[-74.0876,40.617],[-74.1026,40.6356],[-74.0976,40.6498]]]}},{"type":"Feature","properties":{"name":"New Dorp"},"geometry":{"type":"Polygon","coordinates":[[[-74.1306,40.5818],[-74.0974,40.5802],[-74.082,40.558],[-74.0974,40.5446],[-74.123,40.547],[-74.1364,40.5652],[-74.1306,40.5818]]]}},{"type":"Feature","properties":{"name":"Tottenville"},"geometry":{"type":"Polygon","coordinates":[[[-74.2598,40.5268],[-74.2318,40.523],[-74.2224,40.5028],[-74.2344,40.4908],[-74.2578,40.496],[-74.2688,40.5128],[-74.2598,40.5268]]]}},{"type":"Feature","properties":{"name":"Stapleton"},"geometry":{"type":"Polygon","coordinates":[[[-74.0938,40.6378],[-74.0624,40.6358],[-74.048,40.6134],[-74.0614,40.602],[-74.088,40.607],[-74.1008,40.625],[-74.0938,40.6378]]]}}]};
+function facColor(type){
+  return {MGP:DSNY.mgp, Organics:DSNY.organics, Refuse:DSNY.refuse,
+          WTE:'#7B3FA0', Landfill:'#8B2010', Paper:DSNY.paper}[type]||'#777';
+}
 
-// ════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
 // STATE
-// ════════════════════════════════════════
-let map,geoL,facL,labelsL,rLines=[],selIdx=null,mode='diversion',sortM='diversion',sq='';
+// ══════════════════════════════════════════════════════════
+let map, geoL, facL, labelsL, rLines=[], selIdx=null;
+let mode='diversion', sortM='diversion', sq='';
+let ntaGeo = null; // will hold loaded NTA GeoJSON
 
-// ════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
 // BOOT
-// ════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
 function setL(p,m){document.getElementById('lf').style.width=p+'%';document.getElementById('lmsg').textContent=m}
 const tick=(ms=50)=>new Promise(r=>setTimeout(r,ms));
 
 window.addEventListener('load',async()=>{
   setL(10,'Building map…'); initMap();
-  setL(30,'Drawing neighborhood boundaries…'); await tick();
-  buildGeo(); buildLabels();
-  setL(55,'Mapping facilities…'); await tick();
+  setL(25,'Rendering list…'); await tick();
+  renderList(); buildCityOverview(); buildCityStreams();
+  setL(40,'Fetching NTA boundaries from NYC Open Data…'); await tick();
+  await loadNTA();
+  setL(75,'Mapping facilities…'); await tick();
   buildFac();
-  setL(70,'Rendering rankings…'); await tick();
-  renderList(); buildCityOverview();
-  setL(88,'Fetching live data…'); await fetchLive();
-  updateHdr(); setL(100,'Ready'); await tick(350);
+  setL(88,'Fetching live DSNY data…');
+  await fetchLive();
+  updateHdr(); setL(100,'Ready'); await tick(300);
   document.getElementById('loader').classList.add('gone');
 });
 
-// ════════════════════════════════════════
-// MAP INIT
-// ════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
+// MAP
+// ══════════════════════════════════════════════════════════
 function initMap(){
   map=L.map('map',{center:[40.710,-73.960],zoom:11,zoomControl:false,preferCanvas:false});
   L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{
-    attribution:'&copy; <a href="https://carto.com/">CartoDB</a> &copy; <a href="https://openstreetmap.org">OSM</a> | NYC DSNY 2023',
+    attribution:'&copy; <a href="https://carto.com/">CartoDB</a> &copy; OSM | NYC DCP NTAs 2020 | DSNY 2023',
     subdomains:'abcd',maxZoom:19
   }).addTo(map);
   L.control.zoom({position:'bottomright'}).addTo(map);
 }
 
-// ════════════════════════════════════════
-// COLOR SCALES
-// ════════════════════════════════════════
-function dc(r){return r>=28?'#1a5c30':r>=24?'#3d8c57':r>=20?'#b8960a':r>=16?'#c86820':'#b5311f'}
-function rc(r){return r>=18?'#1a4a72':r>=14?'#2e6ea0':r>=10?'#6aaace':'#a8cce4'}
-function gc(n){return mode==='recycling'?rc(n[6]):dc(n[5])}
-function gradeOf(d){return d>=28?{g:'A+',c:'#1a5c30'}:d>=24?{g:'A',c:'#3d8c57'}:d>=20?{g:'B',c:'#a07800'}:d>=16?{g:'C',c:'#c86820'}:d>=13?{g:'D',c:'#a02010'}:{g:'F',c:'#7a0000'}}
-function fc(t){return{MRF:'#1e4f7a',Organics:'#2a6e3f',Transfer:'#c86820',MTS:'#6a7a8a',Landfill:'#b5311f',WTE:'#6a3d9a'}[t]||'#777'}
+// ══════════════════════════════════════════════════════════
+// LOAD OFFICIAL NTA BOUNDARIES FROM NYC OPEN DATA
+// ══════════════════════════════════════════════════════════
+async function loadNTA(){
+  const overlay = document.getElementById('nta-overlay');
+  const msg = document.getElementById('nta-msg');
+  const badge = document.getElementById('badge');
+  badge.className='ntaloading'; badge.textContent='Loading NTAs…';
 
-// ════════════════════════════════════════
-// GEO LAYER — choropleth polygons
-// ════════════════════════════════════════
+  // NYC Open Data GeoJSON export — 2020 NTAs
+  const NTA_URL = 'https://data.cityofnewyork.us/api/geospatial/9nt8-h7nd?method=export&type=GeoJSON';
+
+  try {
+    msg.textContent = 'Downloading NTA boundaries from NYC Open Data…';
+    const res = await fetch(NTA_URL);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const raw = await res.json();
+    ntaGeo = raw;
+    msg.textContent = `Loaded ${raw.features.length} NTAs — matching…`;
+    await tick(50);
+    buildGeo();
+    buildLabels();
+    overlay.classList.add('hide');
+    document.getElementById('hv-n').textContent = raw.features.length;
+    badge.className='live'; badge.textContent='Live NTA + DSNY Data';
+  } catch(e) {
+    // Fallback: show message and use approximate polygons
+    msg.textContent = 'NTA load failed — using approximate boundaries';
+    badge.className='cached'; badge.textContent='Approximate Boundaries';
+    document.getElementById('hv-n').textContent = '38';
+    buildFallbackGeo();
+    buildLabels();
+    await tick(1500);
+    overlay.classList.add('hide');
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// BUILD GEO LAYER from real NTA data
+// ══════════════════════════════════════════════════════════
 function buildGeo(){
-  if(geoL)map.removeLayer(geoL);
-  geoL=L.geoJSON(GEO,{
+  if(geoL) map.removeLayer(geoL);
+  if(!ntaGeo) return buildFallbackGeo();
+
+  // Build reverse lookup: NTA name → our neighborhood index
+  const ntaToIdx = {};
+  NN.forEach((n,i)=>{
+    const names = NTA_MATCH[n[0]] || [n[0]];
+    names.forEach(nm => { ntaToIdx[nm] = i; });
+  });
+
+  // Filter only NTAs that map to our data + non-residential
+  const relevant = ntaGeo.features.filter(f => {
+    const name = f.properties.NTAName || f.properties.ntaname || '';
+    return ntaToIdx[name] !== undefined;
+  });
+
+  // Also keep "background" NTAs for context (parks, airports) in light gray
+  const background = ntaGeo.features.filter(f => {
+    const name = f.properties.NTAName || f.properties.ntaname || '';
+    const type = f.properties.NTAType || f.properties.ntatype || '';
+    return ntaToIdx[name] === undefined && (type === '2' || name.includes('park') || name.includes('Park') || name.includes('Airport') || name.includes('Cemetery'));
+  });
+
+  // Render background features first
+  if(background.length) {
+    L.geoJSON({type:'FeatureCollection',features:background},{
+      style:()=>({fillColor:'#ddd8ce',color:'#ccc5bb',weight:0.5,fillOpacity:.4}),
+      interactive:false
+    }).addTo(map);
+  }
+
+  geoL = L.geoJSON({type:'FeatureCollection',features:relevant},{
+    style: f => {
+      const name = f.properties.NTAName || f.properties.ntaname || '';
+      const idx = ntaToIdx[name];
+      if(idx === undefined) return {fillColor:'#ccc',color:'#aaa',weight:1,fillOpacity:.3};
+      const n = NN[idx];
+      const isSel = selIdx === idx;
+      return {
+        fillColor: getColor(n),
+        color: isSel ? '#0F0F0F' : 'rgba(255,255,255,0.7)',
+        weight: isSel ? 2.5 : 0.8,
+        fillOpacity: isSel ? .92 : .70,
+      };
+    },
+    onEachFeature:(f,layer)=>{
+      const name = f.properties.NTAName || f.properties.ntaname || '';
+      const idx = ntaToIdx[name];
+      if(idx === undefined) return;
+      const n = NN[idx];
+      layer.bindTooltip(
+        `<b style="font-size:11px">${n[0]}</b> <span style="color:#999">${n[2]}</span><br>`+
+        `<span style="color:${DSNY.mgp}">●</span> MGP ${n[6]}%  `+
+        `<span style="color:${DSNY.organics}">●</span> Organics ${n[7]}%  `+
+        `<span style="color:${DSNY.refuse}">●</span> Refuse ${n[8]}%`,
+        {sticky:true,direction:'top',offset:[0,-4]}
+      );
+      layer.on('click',()=>selNhood(idx));
+      layer.on('mouseover',e=>{ if(selIdx!==idx) e.target.setStyle({weight:2,color:'rgba(0,0,0,.4)',fillOpacity:.82}) });
+      layer.on('mouseout',e=>{ if(selIdx!==idx) geoL.resetStyle(e.target) });
+    }
+  }).addTo(map);
+
+  buildLegend();
+}
+
+// Fallback minimal polygons if NTA fetch fails
+function buildFallbackGeo(){
+  const GEO={"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Astoria"},"geometry":{"type":"Polygon","coordinates":[[[-73.9554,40.7824],[-73.9335,40.7818],[-73.9172,40.7701],[-73.9104,40.7603],[-73.9266,40.7565],[-73.9418,40.7587],[-73.953,40.7658],[-73.9554,40.7824]]]}},{"type":"Feature","properties":{"name":"Long Island City"},"geometry":{"type":"Polygon","coordinates":[[[-73.9622,40.7531],[-73.9412,40.7554],[-73.9286,40.742],[-73.9335,40.7318],[-73.949,40.7335],[-73.9602,40.742],[-73.9622,40.7531]]]}},{"type":"Feature","properties":{"name":"Jackson Heights"},"geometry":{"type":"Polygon","coordinates":[[[-73.9054,40.7633],[-73.871,40.764],[-73.8614,40.7529],[-73.868,40.7448],[-73.9,40.7438],[-73.9076,40.753],[-73.9054,40.7633]]]}},{"type":"Feature","properties":{"name":"Flushing"},"geometry":{"type":"Polygon","coordinates":[[[-73.8497,40.781],[-73.8161,40.7802],[-73.8047,40.7638],[-73.8152,40.754],[-73.8446,40.7548],[-73.853,40.7688],[-73.8497,40.781]]]}},{"type":"Feature","properties":{"name":"Jamaica"},"geometry":{"type":"Polygon","coordinates":[[[-73.83,40.7145],[-73.7846,40.7122],[-73.765,40.6962],[-73.7756,40.682],[-73.8186,40.6838],[-73.8328,40.6985],[-73.83,40.7145]]]}},{"type":"Feature","properties":{"name":"Forest Hills"},"geometry":{"type":"Polygon","coordinates":[[[-73.8668,40.7314],[-73.8342,40.7288],[-73.8254,40.7138],[-73.834,40.7028],[-73.8614,40.704],[-73.8718,40.718],[-73.8668,40.7314]]]}},{"type":"Feature","properties":{"name":"Bay Ridge"},"geometry":{"type":"Polygon","coordinates":[[[-74.0448,40.6488],[-74.0094,40.6482],[-73.9926,40.6195],[-74.0076,40.606],[-74.0346,40.6072],[-74.0502,40.6278],[-74.0448,40.6488]]]}},{"type":"Feature","properties":{"name":"Park Slope"},"geometry":{"type":"Polygon","coordinates":[[[-73.9956,40.6862],[-73.9648,40.6832],[-73.957,40.6634],[-73.966,40.653],[-73.9886,40.6556],[-73.9998,40.6704],[-73.9956,40.6862]]]}},{"type":"Feature","properties":{"name":"Bushwick"},"geometry":{"type":"Polygon","coordinates":[[[-73.9396,40.709],[-73.9044,40.7076],[-73.8958,40.6876],[-73.9064,40.6772],[-73.936,40.6796],[-73.9448,40.695],[-73.9396,40.709]]]}},{"type":"Feature","properties":{"name":"Williamsburg"},"geometry":{"type":"Polygon","coordinates":[[[-73.9768,40.7228],[-73.9396,40.722],[-73.9264,40.7014],[-73.938,40.691],[-73.966,40.6948],[-73.9816,40.7092],[-73.9768,40.7228]]]}},{"type":"Feature","properties":{"name":"Crown Heights"},"geometry":{"type":"Polygon","coordinates":[[[-73.966,40.6844],[-73.9296,40.6828],[-73.9204,40.66],[-73.9338,40.6484],[-73.9634,40.652],[-73.9748,40.6688],[-73.966,40.6844]]]}},{"type":"Feature","properties":{"name":"Flatbush"},"geometry":{"type":"Polygon","coordinates":[[[-73.9732,40.6578],[-73.9374,40.6546],[-73.9292,40.6276],[-73.9464,40.6148],[-73.972,40.6204],[-73.9844,40.6416],[-73.9732,40.6578]]]}},{"type":"Feature","properties":{"name":"Brownsville"},"geometry":{"type":"Polygon","coordinates":[[[-73.9396,40.679],[-73.9,40.6774],[-73.8924,40.6566],[-73.906,40.6454],[-73.9368,40.649],[-73.9472,40.6654],[-73.9396,40.679]]]}},{"type":"Feature","properties":{"name":"DUMBO"},"geometry":{"type":"Polygon","coordinates":[[[-74.0014,40.7054],[-73.9842,40.7054],[-73.9778,40.6978],[-73.9836,40.6924],[-73.999,40.6958],[-74.003,40.7024],[-74.0014,40.7054]]]}},{"type":"Feature","properties":{"name":"Red Hook"},"geometry":{"type":"Polygon","coordinates":[[[-74.0244,40.6888],[-73.9984,40.6874],[-73.9896,40.6656],[-74.002,40.6538],[-74.0248,40.6576],[-74.034,40.6764],[-74.0244,40.6888]]]}},{"type":"Feature","properties":{"name":"East New York"},"geometry":{"type":"Polygon","coordinates":[[[-73.9068,40.678],[-73.8598,40.6752],[-73.851,40.649],[-73.868,40.639],[-73.903,40.644],[-73.9148,40.6644],[-73.9068,40.678]]]}},{"type":"Feature","properties":{"name":"Harlem"},"geometry":{"type":"Polygon","coordinates":[[[-73.966,40.8228],[-73.9298,40.822],[-73.921,40.806],[-73.9314,40.797],[-73.958,40.7982],[-73.9698,40.8096],[-73.966,40.8228]]]}},{"type":"Feature","properties":{"name":"Upper West Side"},"geometry":{"type":"Polygon","coordinates":[[[-73.9928,40.802],[-73.9726,40.8006],[-73.9626,40.7736],[-73.9718,40.7642],[-73.989,40.7664],[-73.999,40.7872],[-73.9928,40.802]]]}},{"type":"Feature","properties":{"name":"Upper East Side"},"geometry":{"type":"Polygon","coordinates":[[[-73.9726,40.788],[-73.9426,40.7858],[-73.9344,40.7584],[-73.9484,40.752],[-73.968,40.7552],[-73.9792,40.7756],[-73.9726,40.788]]]}},{"type":"Feature","properties":{"name":"Chelsea"},"geometry":{"type":"Polygon","coordinates":[[[-74.0118,40.7572],[-73.988,40.7558],[-73.9798,40.733],[-73.9918,40.725],[-74.0092,40.7286],[-74.0188,40.7448],[-74.0118,40.7572]]]}},{"type":"Feature","properties":{"name":"Lower East Side"},"geometry":{"type":"Polygon","coordinates":[[[-73.9982,40.7248],[-73.9706,40.7228],[-73.9634,40.703],[-73.9756,40.6958],[-73.9942,40.7012],[-74.0016,40.7148],[-73.9982,40.7248]]]}},{"type":"Feature","properties":{"name":"Greenwich Village"},"geometry":{"type":"Polygon","coordinates":[[[-74.0118,40.7398],[-73.9924,40.7374],[-73.985,40.7196],[-73.9978,40.7122],[-74.0138,40.7186],[-74.0212,40.7308],[-74.0118,40.7398]]]}},{"type":"Feature","properties":{"name":"Financial District"},"geometry":{"type":"Polygon","coordinates":[[[-74.0226,40.7188],[-74.0034,40.7174],[-73.998,40.6988],[-74.0108,40.6908],[-74.0264,40.6958],[-74.0318,40.7072],[-74.0226,40.7188]]]}},{"type":"Feature","properties":{"name":"Midtown"},"geometry":{"type":"Polygon","coordinates":[[[-74.0044,40.7658],[-73.9718,40.7642],[-73.9626,40.738],[-73.976,40.73],[-73.999,40.7334],[-74.0094,40.7508],[-74.0044,40.7658]]]}},{"type":"Feature","properties":{"name":"Washington Heights"},"geometry":{"type":"Polygon","coordinates":[[[-73.9632,40.8548],[-73.9308,40.8526],[-73.922,40.835],[-73.936,40.8268],[-73.9598,40.8296],[-73.9698,40.842],[-73.9632,40.8548]]]}},{"type":"Feature","properties":{"name":"Inwood"},"geometry":{"type":"Polygon","coordinates":[[[-73.9436,40.8748],[-73.9188,40.873],[-73.9104,40.8574],[-73.9224,40.85],[-73.9412,40.8522],[-73.95,40.8636],[-73.9436,40.8748]]]}},{"type":"Feature","properties":{"name":"South Bronx"},"geometry":{"type":"Polygon","coordinates":[[[-73.9374,40.8244],[-73.902,40.8218],[-73.8944,40.8038],[-73.9066,40.7948],[-73.9342,40.797],[-73.9452,40.812],[-73.9374,40.8244]]]}},{"type":"Feature","properties":{"name":"Fordham"},"geometry":{"type":"Polygon","coordinates":[[[-73.9198,40.8738],[-73.8798,40.871],[-73.8726,40.853],[-73.8876,40.8432],[-73.9152,40.8464],[-73.9262,40.8604],[-73.9198,40.8738]]]}},{"type":"Feature","properties":{"name":"Riverdale"},"geometry":{"type":"Polygon","coordinates":[[[-73.9356,40.9198],[-73.9064,40.9166],[-73.8986,40.8932],[-73.9102,40.8836],[-73.9328,40.8876],[-73.944,40.9042],[-73.9356,40.9198]]]}},{"type":"Feature","properties":{"name":"Co-op City"},"geometry":{"type":"Polygon","coordinates":[[[-73.8484,40.8874],[-73.8192,40.8852],[-73.8128,40.8668],[-73.8252,40.8582],[-73.8456,40.862],[-73.855,40.8752],[-73.8484,40.8874]]]}},{"type":"Feature","properties":{"name":"Pelham Bay"},"geometry":{"type":"Polygon","coordinates":[[[-73.8458,40.867],[-73.8142,40.8638],[-73.8072,40.8446],[-73.821,40.835],[-73.8416,40.8388],[-73.852,40.854],[-73.8458,40.867]]]}},{"type":"Feature","properties":{"name":"Mott Haven"},"geometry":{"type":"Polygon","coordinates":[[[-73.9374,40.8148],[-73.9086,40.8116],[-73.9008,40.7948],[-73.912,40.786],[-73.936,40.7882],[-73.9456,40.8022],[-73.9374,40.8148]]]}},{"type":"Feature","properties":{"name":"Concourse"},"geometry":{"type":"Polygon","coordinates":[[[-73.933,40.842],[-73.8986,40.8388],[-73.8914,40.8188],[-73.9062,40.8094],[-73.932,40.8138],[-73.9426,40.8296],[-73.933,40.842]]]}},{"type":"Feature","properties":{"name":"St. George"},"geometry":{"type":"Polygon","coordinates":[[[-74.0976,40.6498],[-74.0636,40.6488],[-74.0474,40.626],[-74.0608,40.6128],[-74.0876,40.617],[-74.1026,40.6356],[-74.0976,40.6498]]]}},{"type":"Feature","properties":{"name":"New Dorp"},"geometry":{"type":"Polygon","coordinates":[[[-74.1306,40.5818],[-74.0974,40.5802],[-74.082,40.558],[-74.0974,40.5446],[-74.123,40.547],[-74.1364,40.5652],[-74.1306,40.5818]]]}},{"type":"Feature","properties":{"name":"Tottenville"},"geometry":{"type":"Polygon","coordinates":[[[-74.2598,40.5268],[-74.2318,40.523],[-74.2224,40.5028],[-74.2344,40.4908],[-74.2578,40.496],[-74.2688,40.5128],[-74.2598,40.5268]]]}},{"type":"Feature","properties":{"name":"Stapleton"},"geometry":{"type":"Polygon","coordinates":[[[-74.0938,40.6378],[-74.0624,40.6358],[-74.048,40.6134],[-74.0614,40.602],[-74.088,40.607],[-74.1008,40.625],[-74.0938,40.6378]]]}}]};
+  if(geoL) map.removeLayer(geoL);
+  geoL = L.geoJSON(GEO,{
     style:f=>{
       const n=NN.find(x=>x[0]===f.properties.name);
       if(!n)return{fillColor:'#ccc',color:'#bbb',weight:1,fillOpacity:.5};
       const isSel=selIdx!==null&&NN[selIdx][0]===f.properties.name;
-      return{
-        fillColor:gc(n),
-        color:isSel?'#0F0F0F':'rgba(255,255,255,0.8)',
-        weight:isSel?2:1,
-        fillOpacity:isSel?.92:.68,
-        className:isSel?'sel-poly':''
-      };
+      return{fillColor:getColor(n),color:isSel?'#0F0F0F':'rgba(255,255,255,.7)',weight:isSel?2.5:.8,fillOpacity:isSel?.92:.7};
     },
     onEachFeature:(f,layer)=>{
       const n=NN.find(x=>x[0]===f.properties.name);
       if(!n)return;
       const i=NN.indexOf(n);
-      layer.bindTooltip(
-        `<b style="font-size:12px">${n[0]}</b>  <span style="color:#888">${n[2]}</span><br>`+
-        `Diversion: <b style="color:${dc(n[5])}">${n[5]}%</b>  ·  Recycling: <b>${n[6]}%</b>  ·  Organics: <b>${n[7]}%</b>`,
-        {sticky:true,direction:'top',offset:[0,-5]}
-      );
+      layer.bindTooltip(`<b>${n[0]}</b> ${n[2]}<br><span style="color:${DSNY.mgp}">●</span> MGP ${n[6]}%  <span style="color:${DSNY.organics}">●</span> Org ${n[7]}%`,{sticky:true,direction:'top'});
       layer.on('click',()=>selNhood(i));
-      layer.on('mouseover',e=>{if(selIdx!==i)e.target.setStyle({weight:2,color:'rgba(0,0,0,0.5)',fillOpacity:.82})});
+      layer.on('mouseover',e=>{if(selIdx!==i)e.target.setStyle({weight:2,color:'rgba(0,0,0,.4)',fillOpacity:.82})});
       layer.on('mouseout',e=>{if(selIdx!==i)geoL.resetStyle(e.target)});
     }
   }).addTo(map);
   buildLegend();
 }
 
-// ════════════════════════════════════════
-// NEIGHBORHOOD LABELS
-// ════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
+// COLOR SCALES
+// ══════════════════════════════════════════════════════════
+function getColor(n){
+  switch(mode){
+    case 'recycling': return recColor(n[6]);
+    case 'organics':  return orgColor(n[7]);
+    default:          return divColor(n[5]);
+  }
+}
+function divColor(r){return r>=28?'#1a5c30':r>=24?'#3d8c57':r>=20?'#b8960a':r>=16?'#c86820':'#b5311f'}
+function recColor(r){
+  // Blue scale — MGP color
+  return r>=18?'#0d4a7a':r>=14?'#1D6FA4':r>=10?'#5ba3d9':'#a8cce4';
+}
+function orgColor(r){
+  // Orange scale — Organics color
+  return r>=10?'#8b3800':r>=7.5?'#c85008':r>=5?'#E8640C':'#f5a96a';
+}
+function gradeOf(d){return d>=28?{g:'A+',c:'#1a5c30'}:d>=24?{g:'A',c:'#3d8c57'}:d>=20?{g:'B',c:'#a07800'}:d>=16?{g:'C',c:'#c86820'}:d>=13?{g:'D',c:'#a02010'}:{g:'F',c:'#7a0000'}}
+
+// ══════════════════════════════════════════════════════════
+// LABELS
+// ══════════════════════════════════════════════════════════
 function buildLabels(){
-  if(labelsL)labelsL.clearLayers();
-  labelsL=L.layerGroup();
-  NN.forEach((n,i)=>{
-    const lbl=L.marker([n[3],n[4]],{
-      icon:L.divIcon({
-        className:'',
-        html:`<div class="nhood-label">${n[0]}<span class="nlpct">${n[5]}%</span></div>`,
-        iconSize:[90,28],iconAnchor:[45,14]
-      }),
-      interactive:false,
-      zIndexOffset:-1000
+  if(labelsL) labelsL.clearLayers();
+  labelsL = L.layerGroup();
+  NN.forEach(n=>{
+    const m=L.marker([n[3],n[4]],{
+      icon:L.divIcon({className:'',html:`<div class="nhood-label">${n[0]}<span class="nlpct">${n[5]}%</span></div>`,iconSize:[88,24],iconAnchor:[44,12]}),
+      interactive:false, zIndexOffset:-1000
     });
-    labelsL.addLayer(lbl);
+    labelsL.addLayer(m);
   });
-  labelsL.addTo(map);
-  // Show/hide labels based on zoom
-  map.on('zoomend',()=>{
-    const z=map.getZoom();
-    if(z>=12)labelsL.addTo(map);
-    else map.removeLayer(labelsL);
-  });
+  map.on('zoomend',()=>{ if(map.getZoom()>=12) labelsL.addTo(map); else map.removeLayer(labelsL); });
 }
 
-// ════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
 // FACILITY MARKERS
-// ════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
 function buildFac(){
-  if(facL)facL.clearLayers();
+  if(facL) facL.clearLayers();
   facL=L.layerGroup();
-  if(mode!=='facilities'&&mode!=='routes')return;
-  FAC.forEach((f,i)=>{
-    if(f.bor==='Export')return;
-    const c=fc(f.type);
-    const m=L.marker([f.lat,f.lng],{
-      icon:L.divIcon({
-        className:'',
-        html:`<div style="width:13px;height:13px;background:${c};transform:rotate(45deg);border:2px solid #fff;box-shadow:1px 1px 5px rgba(0,0,0,.35);cursor:pointer"></div>`,
-        iconSize:[13,13],iconAnchor:[6,6]
-      })
-    });
-    m.bindPopup(`<div style="min-width:195px">
+  if(mode!=='facilities'&&mode!=='routes') return;
+  FAC.forEach(f=>{
+    if(f.bor==='Export') return;
+    const c=facColor(f.type);
+    const m=L.marker([f.lat,f.lng],{icon:L.divIcon({className:'',
+      html:`<div style="width:12px;height:12px;background:${c};transform:rotate(45deg);border:2px solid #fff;box-shadow:1px 1px 5px rgba(0,0,0,.35)"></div>`,
+      iconSize:[12,12],iconAnchor:[6,6]})});
+    m.bindPopup(`<div style="min-width:190px">
       <div style="font-family:'Archivo Black',sans-serif;font-size:13px;color:${c};margin-bottom:5px">${f.type}</div>
-      <div style="color:#eee;margin-bottom:3px;font-size:11px;line-height:1.3">${f.name}</div>
+      <div style="color:#eee;font-size:11px;margin-bottom:3px;line-height:1.3">${f.name}</div>
       <div style="color:#666;font-size:9px;margin-bottom:7px">${f.addr}</div>
-      <div style="color:#555;font-size:8px;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Accepts:</div>
       ${f.accepts.map(a=>`<span style="background:${c}20;color:${c};border:1px solid ${c}50;padding:1px 5px;font-size:8px;margin:1px 2px 0 0;display:inline-block">${a}</span>`).join('')}
     </div>`);
     facL.addLayer(m);
@@ -578,77 +744,109 @@ function buildFac(){
   facL.addTo(map);
 }
 
-// ════════════════════════════════════════
-// ROUTE LINES
-// ════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
+// ROUTES
+// ══════════════════════════════════════════════════════════
 function clearR(){rLines.forEach(l=>map.removeLayer(l));rLines=[]}
 function drawR(idx){
   clearR();
   const n=NN[idx];
-  // Local routes
   (D2F[n[1]]||[]).forEach(fi=>{
-    if(fi>=FAC.length||FAC[fi].bor==='Export')return;
-    const f=FAC[fi],c=fc(f.type);
-    const pts=[[n[3],n[4]]];
-    // slight mid-curve
+    if(fi>=FAC.length||FAC[fi].bor==='Export') return;
+    const f=FAC[fi],c=facColor(f.type);
     const mla=(n[3]+f.lat)/2+(Math.random()-.5)*.012;
     const mln=(n[4]+f.lng)/2+(Math.random()-.5)*.012;
-    pts.push([mla,mln],[f.lat,f.lng]);
-    const l=L.polyline(pts,{color:c,weight:f.type==='Transfer'?3:2,opacity:.72,dashArray:null}).addTo(map);
-    rLines.push(l);
+    rLines.push(L.polyline([[n[3],n[4]],[mla,mln],[f.lat,f.lng]],{color:c,weight:f.type==='Refuse'?2:2.5,opacity:.72}).addTo(map));
   });
-  // Export arrows (dashed to edge of map)
   EXPORTS.forEach(fi=>{
-    const f=FAC[fi],c=fc(f.type);
-    const endLat=n[3]+(f.type==='Landfill'?.18:.08);
-    const endLng=n[4]+(f.type==='Landfill'?.6:-.14);
-    const l=L.polyline([[n[3],n[4]],[endLat,endLng]],{color:c,weight:1.5,opacity:.5,dashArray:'6,5'}).addTo(map);
-    rLines.push(l);
+    const f=FAC[fi],c=facColor(f.type);
+    const endLat=n[3]+(f.type==='Landfill'?.2:.08);
+    const endLng=n[4]+(f.type==='Landfill'?.65:-.16);
+    rLines.push(L.polyline([[n[3],n[4]],[endLat,endLng]],{color:c,weight:1.5,opacity:.45,dashArray:'6,5'}).addTo(map));
   });
 }
 
-// ════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
 // LEGEND
-// ════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
 function buildLegend(){
-  const titles={diversion:'Diversion Rate',recycling:'Recycling Rate',routes:'Waste Route Types',facilities:'Facility Types'};
+  const titles={diversion:'Diversion Rate',recycling:'MGP Recycling Rate',organics:'Organics Rate',routes:'Waste Stream Routes',facilities:'Facility Types'};
   document.getElementById('leg-title').textContent=titles[mode]||'';
-  if(mode==='routes'){
-    document.getElementById('leg-body').innerHTML=
-      [['MRF','#1e4f7a','Recycling MRF'],['Organics','#2a6e3f','Organics'],['Transfer','#c86820','Transfer Stn'],['MTS','#6a7a8a','Marine Transfer'],['WTE','#6a3d9a','Waste-to-Energy'],['Landfill','#b5311f','Landfill']].map(([,c,l])=>`<div class="lr"><div class="lsw" style="background:${c}"></div>${l}</div>`).join('');
+  if(mode==='routes'||mode==='facilities'){
+    document.getElementById('leg-body').innerHTML=[
+      ['MGP Recycling',DSNY.mgp],['Organics',DSNY.organics],['Refuse',DSNY.refuse],
+      ['Marine Transfer','#6a7a8a'],['WTE','#7B3FA0'],['Landfill','#8B2010']
+    ].map(([l,c])=>`<div class="lr"><div class="${mode==='facilities'?'ldm':'lsw'}" style="background:${c}"></div>${l}</div>`).join('');
     return;
   }
-  if(mode==='facilities'){
-    document.getElementById('leg-body').innerHTML=
-      [['MRF','#1e4f7a'],['Organics','#2a6e3f'],['Transfer','#c86820'],['MTS','#6a7a8a'],['Landfill','#b5311f'],['WTE','#6a3d9a']].map(([t,c])=>`<div class="lr"><div class="ldm" style="background:${c}"></div>${t}</div>`).join('');
-    return;
-  }
-  const steps=mode==='recycling'
-    ?[[18,'#1a4a72','≥18%'],[14,'#2e6ea0','14–18%'],[10,'#6aaace','10–14%'],[0,'#a8cce4','<10%']]
-    :[[28,'#1a5c30','≥28%  A+'],[24,'#3d8c57','24–28%  A'],[20,'#b8960a','20–24%  B'],[16,'#c86820','16–20%  C'],[0,'#b5311f','<16%  D/F']];
+  const steps = mode==='organics'
+    ? [[10,'#8b3800','≥10%'],[7.5,'#c85008','7.5–10%'],[5,'#E8640C','5–7.5%'],[0,'#f5a96a','<5%']]
+    : mode==='recycling'
+    ? [[18,'#0d4a7a','≥18%'],[14,'#1D6FA4','14–18%'],[10,'#5ba3d9','10–14%'],[0,'#a8cce4','<10%']]
+    : [[28,'#1a5c30','≥28%  A+'],[24,'#3d8c57','24–28%  A'],[20,'#b8960a','20–24%  B'],[16,'#c86820','16–20%  C'],[0,'#b5311f','<16%  D/F']];
   document.getElementById('leg-body').innerHTML=steps.map(([,c,l])=>`<div class="lr"><div class="lsw" style="background:${c}"></div>${l}</div>`).join('');
 }
 
-// ════════════════════════════════════════
-// RANKING LIST
-// ════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
+// CITY OVERVIEW
+// ══════════════════════════════════════════════════════════
+function buildCityStreams(){
+  const avg=k=>+(NN.reduce((s,n)=>s+n[k],0)/NN.length).toFixed(1);
+  const streams=[
+    {l:'Refuse (Landfill)',  k:8, c:DSNY.refuse,   max:90},
+    {l:'MGP Recycling',      k:6, c:DSNY.mgp,      max:22},
+    {l:'Paper Recycling',    k:9, c:DSNY.paper,     max:14},
+    {l:'Organics/Food',      k:7, c:DSNY.organics,  max:12},
+    {l:'Yard Waste',         k:14,c:DSNY.yard,      max:5},
+  ];
+  document.getElementById('city-streams').innerHTML=streams.map(s=>{
+    const v=avg(s.k);
+    return`<div class="stream-row">
+      <div class="stream-bar-wrap">
+        <div class="stream-label">${s.l}</div>
+        <div class="stream-track"><div class="stream-fill" style="width:${(v/s.max*100).toFixed(1)}%;background:${s.c}"></div></div>
+      </div>
+      <div class="stream-val" style="color:${s.c}">${v}%</div>
+    </div>`;
+  }).join('');
+}
+
+function buildCityOverview(){
+  const bors=['Queens','Brooklyn','Manhattan','Bronx','Staten Island'];
+  const avgs=bors.map(b=>{const ns=NN.filter(n=>n[2]===b);return{b,avg:+(ns.reduce((s,n)=>s+n[5],0)/ns.length).toFixed(1)}});
+  const mx=Math.max(...avgs.map(x=>x.avg));
+  document.getElementById('city-overview').innerHTML=avgs.map(({b,avg})=>`
+    <div style="margin-bottom:7px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:2px">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--ink)">${b}</span>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;color:${divColor(+avg)}">${avg}%</span>
+      </div>
+      <div style="height:4px;background:#ebe7df;overflow:hidden">
+        <div style="height:100%;width:${(+avg/mx*100).toFixed(1)}%;background:${divColor(+avg)};transition:width .6s"></div>
+      </div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════════
+// LIST
+// ══════════════════════════════════════════════════════════
 function getSorted(){
-  let list=NN.map((n,i)=>({i,n}));
-  if(sq)list=list.filter(({n})=>n[0].toLowerCase().includes(sq)||n[2].toLowerCase().includes(sq));
+  let l=NN.map((n,i)=>({i,n}));
+  if(sq) l=l.filter(({n})=>n[0].toLowerCase().includes(sq)||n[2].toLowerCase().includes(sq));
   switch(sortM){
-    case'diversion':list.sort((a,b)=>b.n[5]-a.n[5]);break;
-    case'recycling': list.sort((a,b)=>b.n[6]-a.n[6]);break;
-    case'landfill':  list.sort((a,b)=>b.n[8]-a.n[8]);break;
-    case'alpha':     list.sort((a,b)=>a.n[0].localeCompare(b.n[0]));break;
+    case'diversion': l.sort((a,b)=>b.n[5]-a.n[5]); break;
+    case'recycling':  l.sort((a,b)=>b.n[6]-a.n[6]); break;
+    case'landfill':   l.sort((a,b)=>b.n[8]-a.n[8]); break;
+    case'alpha':      l.sort((a,b)=>a.n[0].localeCompare(b.n[0])); break;
   }
-  return list;
+  return l;
 }
 function renderList(){
-  const s=getSorted(),mx=Math.max(...NN.map(n=>n[5]));
+  const s=getSorted(), mx=Math.max(...NN.map(n=>n[5]));
   document.getElementById('NL').innerHTML=s.map(({i,n},rank)=>{
     const v=sortM==='recycling'?n[6]:sortM==='landfill'?n[8]:n[5];
     const mx2=sortM==='recycling'?22:sortM==='landfill'?90:mx;
-    const c=sortM==='landfill'?'#b5311f':dc(n[5]);
+    const c=sortM==='landfill'?DSNY.refuse:sortM==='recycling'?DSNY.mgp:divColor(n[5]);
     return`<div class="nr${selIdx===i?' sel':''}" onclick="selNhood(${i})">
       <div class="nrk">${rank+1}</div>
       <div class="ni"><div class="nn">${n[0]}</div><div class="nb">${n[2]}</div>
@@ -661,168 +859,170 @@ function renderList(){
 function doSearch(v){sq=v.toLowerCase();renderList()}
 function doSort(m,btn){sortM=m;document.querySelectorAll('.sbn').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderList()}
 
-// ════════════════════════════════════════
-// CITY OVERVIEW (shown before any selection)
-// ════════════════════════════════════════
-function buildCityOverview(){
-  const bors=['Queens','Brooklyn','Manhattan','Bronx','Staten Island'];
-  const borAvg=bors.map(b=>{
-    const ns=NN.filter(n=>n[2]===b);
-    return{b,avg:(ns.reduce((s,n)=>s+n[5],0)/ns.length).toFixed(1)};
-  });
-  const mx=Math.max(...borAvg.map(x=>+x.avg));
-  document.getElementById('city-overview').innerHTML=borAvg.map(({b,avg})=>`
-    <div style="margin-bottom:7px">
-      <div style="display:flex;justify-content:space-between;margin-bottom:2px">
-        <span style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--ink)">${b}</span>
-        <span style="font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;color:${dc(+avg)}">${avg}%</span>
-      </div>
-      <div style="height:4px;background:#ebe7df;overflow:hidden">
-        <div style="height:100%;width:${(+avg/mx*100).toFixed(1)}%;background:${dc(+avg)};transition:width .6s"></div>
-      </div>
-    </div>`).join('');
-}
-
-// ════════════════════════════════════════
-// SELECT NEIGHBORHOOD
-// ════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
+// SELECT
+// ══════════════════════════════════════════════════════════
 function selNhood(idx){
   selIdx=idx;
-  renderList();buildGeo();clearR();
-  if(mode==='routes'||mode==='diversion')drawR(idx);
+  renderList();
+  // Rebuild geo to update highlight
+  if(ntaGeo) buildGeo(); else buildFallbackGeo();
+  clearR();
+  if(mode==='routes'||mode==='diversion') drawR(idx);
   map.flyTo([NN[idx][3],NN[idx][4]],13,{duration:.9,easeLinearity:.4});
   document.getElementById('hv-sel').textContent=NN[idx][0];
   showDet(idx);
 }
 
-// ════════════════════════════════════════
-// DETAIL PANEL
-// ════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
+// DETAIL
+// ══════════════════════════════════════════════════════════
 function showDet(idx){
   const n=NN[idx];
   const [name,dist,bor,,,div,rec,org,land,paper,metal,glass,plastic,food,yard]=n;
   const {g,c}=gradeOf(div);
-  const cityAvg=(NN.reduce((s,x)=>s+x[5],0)/NN.length);
-  const sorted=getSorted();
-  const rank=NN.map((x,i)=>i).sort((a,b)=>NN[b][5]-NN[a][5]).indexOf(idx)+1;
+  const cityAvg=NN.reduce((s,x)=>s+x[5],0)/NN.length;
+  const rank=NN.map((_,i)=>i).sort((a,b)=>NN[b][5]-NN[a][5]).indexOf(idx)+1;
 
   document.getElementById('Dempty').style.display='none';
-  const db=document.getElementById('Dbody');db.style.display='flex';
-
+  document.getElementById('Dbody').style.display='flex';
   document.getElementById('Dname').textContent=name.toUpperCase();
   document.getElementById('Ddist').textContent=`${bor}  ·  District ${dist}`;
   document.getElementById('Dgrade').textContent=g;
   document.getElementById('Dgrade').style.color=c;
 
-  // Avg comparison bar
-  const pct=Math.min(div/40*100,100);
-  const avgMark=Math.min(cityAvg/40*100,100);
+  // vs-city bar
+  const pct=Math.min(div/40*100,100), markPct=Math.min(cityAvg/40*100,100);
   document.getElementById('avg-fill').style.width=pct.toFixed(1)+'%';
   document.getElementById('avg-fill').style.background=c;
-  document.getElementById('avg-mark').style.left=avgMark.toFixed(1)+'%';
+  document.getElementById('avg-mark').style.left=markPct.toFixed(1)+'%';
   document.getElementById('avg-val').textContent=div+'%';
   document.getElementById('avg-val').style.color=c;
-
   document.getElementById('dbig').textContent=div+'%';
   document.getElementById('dbig').style.color=c;
-  document.getElementById('drank').textContent=`Ranked #${rank} of 38  ·  City avg ${cityAvg.toFixed(1)}%`;
+  document.getElementById('drank').textContent=`#${rank} of 38  ·  City avg ${cityAvg.toFixed(1)}%`;
 
-  // Waste bars
-  document.getElementById('wbars').innerHTML=[
-    {l:'Recycling',v:rec,max:22,c:'#2a6e3f'},
-    {l:'Organics/Compost',v:org,max:12,c:'#a07800'},
-    {l:'Landfill',v:land,max:90,c:'#b5311f'},
-    {l:'Paper & Cardboard',v:paper,max:14,c:'#1e4f7a'},
-    {l:'Metal',v:metal,max:3,c:'#6a7a8a'},
-  ].map(b=>`<div class="wbr"><div class="wbh"><span class="wbl">${b.l}</span><span class="wbv" style="color:${b.c}">${b.v}%</span></div><div class="wbt"><div class="wbf" style="width:${Math.min(b.v/b.max*100,100).toFixed(1)}%;background:${b.c}"></div></div></div>`).join('');
+  // DSNY streams
+  const streams=[
+    {l:'Refuse',      icon:'■', v:land,  max:90,  c:DSNY.refuse,   dot:DSNY.refuse},
+    {l:'MGP Recycling',icon:'■',v:rec,   max:22,  c:DSNY.mgp,      dot:DSNY.mgp},
+    {l:'Paper Recycling',icon:'■',v:paper,max:14, c:DSNY.paper,    dot:DSNY.paper},
+    {l:'Organics',    icon:'■', v:org,   max:12,  c:DSNY.organics, dot:DSNY.organics},
+    {l:'Yard Waste',  icon:'■', v:yard,  max:5,   c:DSNY.yard,     dot:DSNY.yard},
+    {l:'Metal',       icon:'■', v:metal, max:3,   c:DSNY.metal,    dot:DSNY.metal},
+    {l:'Glass',       icon:'■', v:glass, max:3,   c:DSNY.glass,    dot:DSNY.glass},
+  ];
+  document.getElementById('wstreams').innerHTML=streams.map(s=>`
+    <div class="wsrow">
+      <div class="wsh">
+        <span class="wslbl"><span class="dot" style="background:${s.dot}"></span>${s.l}</span>
+        <span class="wsv" style="color:${s.c}">${s.v}%</span>
+      </div>
+      <div class="wst"><div class="wsf" style="width:${Math.min(s.v/s.max*100,100).toFixed(1)}%;background:${s.c}"></div></div>
+    </div>`).join('');
 
-  // Donut
   buildDonut(div,food,paper,plastic,glass,metal,yard);
 
   // Routes
-  const fis=D2F[dist]||[];
+  const fis=(D2F[dist]||[]).filter(fi=>fi<FAC.length&&FAC[fi].bor!=='Export');
   document.getElementById('rlist').innerHTML=fis.map(fi=>{
-    if(fi>=FAC.length||FAC[fi].bor==='Export')return'';
-    const f=FAC[fi],c=fc(f.type);
-    return`<div class="rc" style="border-left-color:${c}" onclick="hlFac(${idx},${fi},this)"><div class="rct" style="color:${c}">${f.type}</div><div class="rcn">${f.name}</div><div class="rca">${f.addr}</div></div>`;
-  }).join('')||'<div style="padding:8px;color:var(--mid);font-size:10px;font-family:monospace">No local route data.</div>';
+    const f=FAC[fi],c=facColor(f.type);
+    return`<div class="rc" style="border-left-color:${c}" onclick="hlFac(${idx},${fi},this)">
+      <div class="rct" style="color:${c}">${f.type}</div>
+      <div class="rcn">${f.name}</div><div class="rca">${f.addr}</div>
+    </div>`;
+  }).join('')||'<div style="padding:8px;color:var(--mid);font-size:10px">No local routes.</div>';
 
   document.getElementById('exp-list').innerHTML=EXPORTS.map(fi=>{
-    const f=FAC[fi],c=fc(f.type);
-    return`<div class="rc" style="border-left-color:${c};opacity:.85"><div class="rct" style="color:${c}">${f.type} · Export</div><div class="rcn">${f.name}</div><div class="rca">${f.addr}</div></div>`;
+    const f=FAC[fi],c=facColor(f.type);
+    return`<div class="rc" style="border-left-color:${c};opacity:.8">
+      <div class="rct" style="color:${c}">${f.type} · Export</div>
+      <div class="rcn">${f.name}</div><div class="rca">${f.addr}</div>
+    </div>`;
   }).join('');
 
   // Facilities
-  document.getElementById('flist').innerHTML=`<table class="ft"><thead><tr><th>Type</th><th>Facility</th><th>Operator</th></tr></thead><tbody>${fis.filter(fi=>fi<FAC.length&&FAC[fi].bor!=='Export').map(fi=>{const f=FAC[fi],c=fc(f.type);return`<tr><td><span class="tp2" style="color:${c};border-color:${c}">${f.type}</span></td><td style="max-width:100px;overflow:hidden;font-size:9px">${f.short}</td><td style="color:var(--mid);font-size:9px">${f.op}</td></tr>`;}).join('')}</tbody></table>`;
+  document.getElementById('flist').innerHTML=`<table class="ft"><thead><tr><th>Stream</th><th>Facility</th><th>Operator</th></tr></thead><tbody>${
+    fis.map(fi=>{const f=FAC[fi],c=facColor(f.type);return`<tr><td><span class="tpill" style="color:${c};border-color:${c}">${f.type}</span></td><td style="font-size:9px;max-width:100px;overflow:hidden">${f.short}</td><td style="color:var(--mid);font-size:9px">${f.op}</td></tr>`;}).join('')
+  }</tbody></table>`;
 
-  // Compare tab
   buildCompare(idx,div,rec,org,land);
 }
 
 function buildDonut(div,food,paper,plastic,glass,metal,yard){
   const other=Math.max(0,100-food-paper-plastic-glass-metal-yard);
-  const sl=[{l:'Food Waste',v:food,c:'#b8960a'},{l:'Paper',v:paper,c:'#1e4f7a'},{l:'Plastic',v:plastic,c:'#6a3d9a'},{l:'Glass',v:glass,c:'#2e7a74'},{l:'Metal',v:metal,c:'#5a6a7a'},{l:'Yard',v:yard,c:'#2a6e3f'},{l:'Other',v:other,c:'#b8b0a4'}];
+  const sl=[
+    {l:'Food Waste',v:food,  c:DSNY.food},
+    {l:'Paper',     v:paper, c:DSNY.paper},
+    {l:'Plastic',   v:plastic,c:DSNY.plastic},
+    {l:'Glass',     v:glass, c:DSNY.glass},
+    {l:'Metal',     v:metal, c:DSNY.metal},
+    {l:'Yard',      v:yard,  c:DSNY.yard},
+    {l:'Other',     v:other, c:'#b8b0a4'},
+  ];
   const tot=sl.reduce((s,x)=>s+x.v,0);
-  const cx=46,cy=46,r=38,ir=22;
+  const cx=45,cy=45,r=37,ir=21;
   let a=-Math.PI/2,p='';
   sl.forEach(s=>{
-    const sw=(s.v/tot)*2*Math.PI;if(sw<.01)return;
-    const x1=cx+r*Math.cos(a),y1=cy+r*Math.sin(a);a+=sw;
+    const sw=(s.v/tot)*2*Math.PI; if(sw<.01) return;
+    const x1=cx+r*Math.cos(a),y1=cy+r*Math.sin(a); a+=sw;
     const x2=cx+r*Math.cos(a),y2=cy+r*Math.sin(a);
     const xi1=cx+ir*Math.cos(a-sw),yi1=cy+ir*Math.sin(a-sw);
     const xi2=cx+ir*Math.cos(a),yi2=cy+ir*Math.sin(a);
     const lg=sw>Math.PI?1:0;
-    p+=`<path d="M${xi1},${yi1}L${x1},${y1}A${r},${r} 0 ${lg},1 ${x2},${y2}L${xi2},${yi2}A${ir},${ir} 0 ${lg},0 ${xi1},${yi1}" fill="${s.c}" stroke="white" stroke-width="0.8"/>`;
+    p+=`<path d="M${xi1},${yi1}L${x1},${y1}A${r},${r} 0 ${lg},1 ${x2},${y2}L${xi2},${yi2}A${ir},${ir} 0 ${lg},0 ${xi1},${yi1}" fill="${s.c}" stroke="white" stroke-width=".8"/>`;
   });
-  document.getElementById('donut').innerHTML=p+`<text x="46" y="43" text-anchor="middle" fill="#111" font-size="12" font-family="Archivo Black">${div}%</text><text x="46" y="53" text-anchor="middle" fill="#888" font-size="7" font-family="IBM Plex Mono">DIVERTED</text>`;
+  document.getElementById('donut').innerHTML=p+
+    `<text x="45" y="42" text-anchor="middle" fill="#111" font-size="11" font-family="Archivo Black">${div}%</text>`+
+    `<text x="45" y="52" text-anchor="middle" fill="#888" font-size="6.5" font-family="IBM Plex Mono">DIVERTED</text>`;
   document.getElementById('dleg').innerHTML=sl.slice(0,5).map(s=>`<div class="dli"><div class="dd" style="background:${s.c}"></div>${s.l}: ${s.v.toFixed(1)}%</div>`).join('');
 }
 
 function buildCompare(idx,div,rec,org,land){
   const bors=['Queens','Brooklyn','Manhattan','Bronx','Staten Island'];
-  const borAvgs=bors.map(b=>{const ns=NN.filter(n=>n[2]===b);return{b,avg:+(ns.reduce((s,n)=>s+n[5],0)/ns.length).toFixed(1)}});
-  const mx=Math.max(...borAvgs.map(x=>x.avg),div);
+  const ba=bors.map(b=>{const ns=NN.filter(n=>n[2]===b);return{b,avg:+(ns.reduce((s,n)=>s+n[5],0)/ns.length).toFixed(1)}});
+  const mx=Math.max(...ba.map(x=>+x.avg),div);
   const thisBor=NN[idx][2];
-  document.getElementById('bor-cmp').innerHTML=borAvgs.map(({b,avg})=>`
-    <div class="bc-row${b===thisBor?' '+`style="background:#eaf4ee;margin:-1px -14px;padding:1px 14px;"`:''}" style="${b===thisBor?'background:#eaf4ee;margin:0 -14px;padding:3px 14px;':''}">
-      <div class="bc-bor" style="${b===thisBor?'font-weight:700;color:var(--green)':''}">${b}</div>
-      <div class="bc-track"><div class="bc-fill" style="width:${(avg/mx*100).toFixed(1)}%;background:${b===thisBor?dc(div):'#ccc'}"></div></div>
-      <div class="bc-val" style="color:${dc(avg)}">${avg}%</div>
+  document.getElementById('bor-cmp').innerHTML=ba.map(({b,avg})=>`
+    <div class="bc-row" style="${b===thisBor?'background:#f0f8f2;margin:0 -13px;padding:3px 13px;':''}">
+      <div class="bc-b" style="${b===thisBor?'font-weight:700;':'color:var(--mid)'}">${b}</div>
+      <div class="bc-t"><div class="bc-f" style="width:${(+avg/mx*100).toFixed(1)}%;background:${b===thisBor?divColor(div):DSNY.mgp+'60'}"></div></div>
+      <div class="bc-v" style="color:${divColor(+avg)}">${avg}%</div>
     </div>`).join('');
 
-  // Benchmark vs city avg
-  const cityDiv=(NN.reduce((s,n)=>s+n[5],0)/NN.length).toFixed(1);
-  const cityRec=(NN.reduce((s,n)=>s+n[6],0)/NN.length).toFixed(1);
-  const cityOrg=(NN.reduce((s,n)=>s+n[7],0)/NN.length).toFixed(1);
+  const ca=(k)=>+(NN.reduce((s,n)=>s+n[k],0)/NN.length).toFixed(1);
   document.getElementById('bench').innerHTML=[
-    {l:'Diversion',val:div,avg:+cityDiv,max:35,c:'#2a6e3f'},
-    {l:'Recycling',val:rec,avg:+cityRec,max:22,c:'#1e4f7a'},
-    {l:'Organics',val:org,avg:+cityOrg,max:12,c:'#a07800'},
-  ].map(b=>`<div class="wbr"><div class="wbh"><span class="wbl">${b.l}</span><span style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--mid)">${b.val}% vs ${b.avg}% avg</span></div>
-    <div class="wbt" style="position:relative">
-      <div class="wbf" style="width:${(b.val/b.max*100).toFixed(1)}%;background:${b.c}"></div>
-      <div style="position:absolute;top:-2px;left:${(b.avg/b.max*100).toFixed(1)}%;width:2px;height:calc(100%+4px);background:#111;opacity:.4"></div>
-    </div></div>`).join('');
+    {l:'Diversion',val:div,avg:ca(5),max:35,c:divColor(div),ac:DSNY.mgp},
+    {l:'MGP Recycling',val:rec,avg:ca(6),max:22,c:DSNY.mgp,ac:DSNY.mgp+'80'},
+    {l:'Organics',val:org,avg:ca(7),max:12,c:DSNY.organics,ac:DSNY.organics+'80'},
+  ].map(s=>`<div class="wsrow"><div class="wsh">
+    <span class="wslbl"><span class="dot" style="background:${s.c}"></span>${s.l}</span>
+    <span style="font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--mid)">${s.val}% vs ${s.avg}% avg</span>
+  </div>
+  <div class="wst" style="position:relative">
+    <div class="wsf" style="width:${(s.val/s.max*100).toFixed(1)}%;background:${s.c}"></div>
+    <div style="position:absolute;top:-2px;left:${(s.avg/s.max*100).toFixed(1)}%;width:2px;height:calc(100%+4px);background:#333;opacity:.3"></div>
+  </div></div>`).join('');
 
-  // Neighbors — same borough
-  const neighbors=NN.map((n,i)=>({i,n})).filter(({i,n})=>i!==idx&&n[2]===NN[idx][2]).sort((a,b)=>b.n[5]-a.n[5]).slice(0,4);
+  const neighbors=NN.map((n,i)=>({i,n})).filter(({i,n})=>i!==idx&&n[2]===NN[idx][2]).sort((a,b)=>b.n[5]-a.n[5]).slice(0,5);
   document.getElementById('neighbors').innerHTML=neighbors.map(({i,n})=>`
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;cursor:pointer" onclick="selNhood(${i})">
-      <div style="width:6px;height:6px;background:${dc(n[5])};flex-shrink:0"></div>
+    <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px;cursor:pointer" onclick="selNhood(${i})">
+      <div style="width:6px;height:6px;background:${divColor(n[5])};flex-shrink:0"></div>
       <div style="flex:1;font-size:11px">${n[0]}</div>
-      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:${dc(n[5])}">${n[5]}%</div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;color:${divColor(n[5])}">${n[5]}%</div>
     </div>`).join('');
 }
 
 function hlFac(ni,fi,el){
-  document.querySelectorAll('.rc').forEach(c=>c.classList.remove('sel'));el.classList.add('sel');
+  document.querySelectorAll('.rc').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
   const f=FAC[fi];
-  if(f.bor!=='Export')map.flyTo([f.lat,f.lng],13,{duration:.7});
+  if(f.bor!=='Export') map.flyTo([f.lat,f.lng],13,{duration:.7});
 }
 
-// ════════════════════════════════════════
-// TABS
-// ════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
+// TABS & MODE
+// ══════════════════════════════════════════════════════════
 function swTab(n,btn){
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
   document.querySelectorAll('.tp').forEach(p=>p.classList.remove('on'));
@@ -830,37 +1030,28 @@ function swTab(n,btn){
   document.getElementById('tp-'+n).classList.add('on');
 }
 
-// ════════════════════════════════════════
-// MAP MODES
-// ════════════════════════════════════════
 function setMode(m,btn){
   mode=m;
   document.querySelectorAll('.mb').forEach(b=>b.classList.remove('on'));
   btn.classList.add('on');
-  buildGeo();buildFac();clearR();
-  if((m==='routes'||m==='diversion')&&selIdx!==null)drawR(selIdx);
+  if(ntaGeo) buildGeo(); else buildFallbackGeo();
+  buildFac(); clearR();
+  if((m==='routes'||m==='diversion')&&selIdx!==null) drawR(selIdx);
 }
 
-// ════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
 // HEADER & LIVE DATA
-// ════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
 function updateHdr(){
-  const avg=(NN.reduce((s,n)=>s+n[5],0)/NN.length).toFixed(1);
-  document.getElementById('hv-avg').textContent=avg+'%';
+  document.getElementById('hv-avg').textContent=
+    (NN.reduce((s,n)=>s+n[5],0)/NN.length).toFixed(1)+'%';
 }
+
 async function fetchLive(){
-  const b=document.getElementById('badge');
   try{
-    const res=await Promise.allSettled([
-      fetch('https://data.cityofnewyork.us/resource/ufxk-pq9j.json?$limit=250'),
-      fetch('https://data.cityofnewyork.us/resource/bpea-2i5q.json?$limit=500'),
-    ]);
-    if(res[0].status==='fulfilled'&&res[0].value.ok){
-      const d=await res[0].value.json();
-      if(d.length)document.getElementById('hv-fac').textContent=d.length;
-    }
-    b.className='live';b.textContent='Live NYC OpenData ✓';
-  }catch{b.className='cached';b.textContent='Embedded 2023 Data'}
+    const r=await fetch('https://data.cityofnewyork.us/resource/ufxk-pq9j.json?$limit=250');
+    if(r.ok){const d=await r.json();if(d.length) document.getElementById('hv-fac').textContent=d.length;}
+  }catch{}
 }
 </script>
 </body>
